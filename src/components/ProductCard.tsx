@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ShoppingBag, Eye, Check, ShieldCheck, Sparkles, Tag, Layers, Maximize2 } from "lucide-react";
 import { Product } from "../types";
 import { formatCurrency, isProductPriceHidden } from "../utils/formatters";
@@ -38,13 +38,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   cartQuantity,
   hidePrice = false,
 }) => {
+  const [showPackaging, setShowPackaging] = useState<boolean>(() => Boolean(product?.packagingImageUrl));
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    setShowPackaging(Boolean(product?.packagingImageUrl));
+  }, [product?.id, product?.packagingImageUrl]);
+
   if (!product) return null;
 
   const hasBothImages = Boolean(product?.cookedImageUrl && product?.packagingImageUrl);
-  const [showPackaging, setShowPackaging] = useState(false);
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-
-  const activeImageType = showPackaging ? "packaging" : "cooked";
+  const hasPackaging = Boolean(product?.packagingImageUrl);
+  const activeImageType = showPackaging && hasPackaging ? "packaging" : "cooked";
 
   const currentImageSrc = showPackaging && product?.packagingImageUrl
     ? formatImageUrl(product?.packagingImageUrl, product?.category, product?.name, "card")

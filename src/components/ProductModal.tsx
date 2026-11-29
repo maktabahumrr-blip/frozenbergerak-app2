@@ -26,7 +26,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const todayIso = getLocalTodayIso();
   const [quantity, setQuantity] = useState<number>(1);
   const [justAdded, setJustAdded] = useState<boolean>(false);
-  const [activeImageType, setActiveImageType] = useState<"cooked" | "packaging">("cooked");
+  const [activeImageType, setActiveImageType] = useState<"cooked" | "packaging">("packaging");
   const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
   // Explicitly start null so Husna is NEVER selected by default
   const [selectedArea, setSelectedArea] = useState<DeliveryArea | null>(null);
@@ -46,13 +46,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSelectedArea(null);
       setSelectedAgent(null);
       setPlannedDate(getLocalTodayIso());
-      // Default to cooked image if available, else packaging
-      if (product?.cookedImageUrl) {
-        setActiveImageType("cooked");
-      } else if (product?.packagingImageUrl) {
+      // Default to packaging image if available, else cooked
+      if (product?.packagingImageUrl) {
         setActiveImageType("packaging");
-      } else {
+      } else if (product?.cookedImageUrl) {
         setActiveImageType("cooked");
+      } else {
+        setActiveImageType("packaging");
       }
     }
   }, [isOpen, product]);
@@ -67,14 +67,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   
   // Decide which image to show based on selected tab
   let displayedImage = product.imageUrl ? formatImageUrl(product.imageUrl, product.category, product.name, "medium") : fallbackSrc;
-  if (activeImageType === "cooked" && cookedSrc) {
-    displayedImage = cookedSrc;
-  } else if (activeImageType === "packaging" && packagingSrc) {
+  if (activeImageType === "packaging" && packagingSrc) {
     displayedImage = packagingSrc;
-  } else if (cookedSrc) {
+  } else if (activeImageType === "cooked" && cookedSrc) {
     displayedImage = cookedSrc;
   } else if (packagingSrc) {
     displayedImage = packagingSrc;
+  } else if (cookedSrc) {
+    displayedImage = cookedSrc;
   }
 
   const hasBothImages = Boolean(product.cookedImageUrl && product.packagingImageUrl);
