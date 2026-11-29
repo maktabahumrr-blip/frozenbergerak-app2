@@ -59,7 +59,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const allTimeCarouselRef = useRef<HTMLDivElement | null>(null);
   const seasonalCarouselRef = useRef<HTMLDivElement | null>(null);
   const bannerCarouselRef = useRef<HTMLDivElement | null>(null);
+  const bannerSlideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [failedBannerIds, setFailedBannerIds] = useState<Record<string, boolean>>({});
+  const [activeBannerIndex, setActiveBannerIndex] = useState<number>(0);
 
   const displayStampCount = Math.max(0, Math.min(10, Number.isFinite(stampCount) ? stampCount : 3));
 
@@ -73,6 +75,59 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         !failedBannerIds[b.id]
     );
   }, [banners, failedBannerIds]);
+
+  const safeActiveBannerIndex = Math.min(
+    activeBannerIndex,
+    Math.max(0, visibleBanners.length - 1)
+  );
+
+  const handleBannerScroll = () => {
+    const container = bannerCarouselRef.current;
+    if (!container || visibleBanners.length <= 1) return;
+
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    if (container.scrollLeft <= 4) {
+      if (activeBannerIndex !== 0) setActiveBannerIndex(0);
+      return;
+    }
+    if (maxScroll > 0 && container.scrollLeft >= maxScroll - 4) {
+      const lastIdx = visibleBanners.length - 1;
+      if (activeBannerIndex !== lastIdx) setActiveBannerIndex(lastIdx);
+      return;
+    }
+
+    const viewportCenter = container.scrollLeft + container.clientWidth / 2;
+    let closestIdx = 0;
+    let minDistance = Infinity;
+
+    for (let i = 0; i < visibleBanners.length; i++) {
+      const slideEl = bannerSlideRefs.current[i];
+      if (!slideEl) continue;
+      const slideCenter = slideEl.offsetLeft + slideEl.clientWidth / 2;
+      const dist = Math.abs(slideCenter - viewportCenter);
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestIdx = i;
+      }
+    }
+
+    if (closestIdx !== activeBannerIndex) {
+      setActiveBannerIndex(closestIdx);
+    }
+  };
+
+  const scrollToBanner = (index: number) => {
+    const container = bannerCarouselRef.current;
+    const slideEl = bannerSlideRefs.current[index];
+    setActiveBannerIndex(index);
+    if (!container || !slideEl) return;
+
+    const targetLeft = slideEl.offsetLeft - (container.clientWidth - slideEl.clientWidth) / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
+  };
 
   const scrollCarousel = (ref: React.RefObject<HTMLDivElement | null>, direction: "left" | "right") => {
     if (!ref.current) return;
@@ -363,28 +418,64 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               />
             </div>
           ) : (
-            <div
-              ref={bannerCarouselRef}
-              className="min-w-0 w-full flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1"
-            >
-              {visibleBanners.map((banner) => (
-                <div
-                  key={banner.id}
-                  className="min-w-0 w-full sm:w-[76%] lg:w-[64%] shrink-0 snap-center rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs"
-                >
-                  <img
-                    src={banner.imageUrl}
-                    alt={banner.name}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => {
-                      setFailedBannerIds((prev) => ({ ...prev, [banner.id]: true }));
+            <div className="min-w-0 w-full">
+              <div
+                ref={bannerCarouselRef}
+                onScroll={handleBannerScroll}
+                className="min-w-0 w-full flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              >
+                {visibleBanners.map((banner, idx) => (
+                  <div
+                    key={banner.id}
+                    ref={(el) => {
+                      bannerSlideRefs.current[idx] = el;
                     }}
-                    className="w-full h-auto object-contain rounded-xl block"
-                  />
-                </div>
-              ))}
+                    className="min-w-0 w-full sm:w-[76%] lg:w-[64%] shrink-0 snap-center rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs"
+                  >
+                    <img
+                      src={banner.imageUrl}
+                      alt={banner.name}
+                      referrerPolicy="no-referrer"
+                      loading={idx === 0 ? "eager" : "lazy"}
+                      decoding="async"
+                      onError={() => {
+                        setFailedBannerIds((prev) => ({ ...prev, [banner.id]: true }));
+                      }}
+                      className="w-full h-auto object-contain rounded-xl block"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Penunjuk Titik-Titik (Pagination Dots) di bawah banner */}
+              <div
+                className="mt-2 flex items-center justify-center gap-1"
+                role="tablist"
+                aria-label="Penunjuk slaid banner promosi"
+              >
+                {visibleBanners.map((banner, idx) => {
+                  const isCurrent = idx === safeActiveBannerIndex;
+                  return (
+                    <button
+                      key={`banner-dot-${banner.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      aria-label={`Lihat banner ${idx + 1}: ${banner.name}`}
+                      onClick={() => scrollToBanner(idx)}
+                      className="p-1 flex items-center justify-center cursor-pointer focus:outline-none"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          isCurrent
+                            ? "w-6 bg-blue-600 shadow-2xs"
+                            : "w-2 bg-slate-300 hover:bg-slate-400"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </motion.section>
