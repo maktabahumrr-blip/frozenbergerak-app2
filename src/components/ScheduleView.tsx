@@ -316,16 +316,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
       {/* Main Schedule Content List */}
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
               <CalendarDays className="w-5 h-5" />
             </div>
-            <h2 className="font-bold text-slate-900 text-base sm:text-lg tracking-tight truncate">
-              {todaySchedules.length > 0 && displayedSchedules.length === todaySchedules.length
-                ? `Laluan & Sesi Hari Ini (${todayInfo.formattedShort})`
-                : `Jadual Pergerakan Pasukan (${displayedSchedules.length} Laluan)`}
-            </h2>
+            <div className="min-w-0">
+              <h2 className="font-bold text-slate-900 text-base sm:text-lg tracking-tight leading-snug">
+                {todaySchedules.length > 0 && displayedSchedules.length === todaySchedules.length
+                  ? "Laluan Hari Ini"
+                  : `Jadual Pasukan (${displayedSchedules.length} Laluan)`}
+              </h2>
+              <p className="text-xs font-semibold text-blue-600 leading-tight mt-0.5">
+                {todayInfo.formattedLong}
+              </p>
+            </div>
           </div>
 
           <button
