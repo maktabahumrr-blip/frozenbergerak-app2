@@ -16,106 +16,188 @@ export const TEAM_WHATSAPP_CONTACTS: AgentContact[] = [
 
 export const DELIVERY_AREAS: DeliveryArea[] = [
   {
-    id: "nilai",
-    name: "NILAI",
-    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+    id: "alam-damai",
+    name: "Alam Damai",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
   },
   {
-    id: "seremban-senawang",
-    name: "SEREMBAN/SENAWANG",
-    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH],
+    id: "alam-idaman",
+    name: "Alam Idaman",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.ALIA],
   },
   {
-    id: "seri-putra-bukit-mahkota",
-    name: "SERI PUTRA/BUKIT MAHKOTA",
-    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
-  },
-  {
-    id: "salak-bbst-sepang",
-    name: "SALAK/BBST/SEPANG",
+    id: "bandar-baru-salak-tinggi",
+    name: "Bandar Baru Salak Tinggi",
     agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
   },
   {
-    id: "kota-warisan-dengkil",
-    name: "KOTA WARISAN/DENGKIL",
+    id: "bandar-saujana-putra",
+    name: "Bandar Saujana Putra",
+    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "bandar-seri-putra",
+    name: "Bandar Seri Putra",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "bandar-tun-hussein-onn",
+    name: "Bandar Tun Hussein Onn",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "bangi",
+    name: "Bangi",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "banting",
+    name: "Banting",
+    agents: [AGENT_CONTACTS.AHDA],
+  },
+  {
+    id: "bukit-jelutong",
+    name: "Bukit Jelutong",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "bukit-mahkota",
+    name: "Bukit Mahkota",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "cheras",
+    name: "Cheras",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "cyberjaya",
+    name: "Cyberjaya",
+    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "denai-alam",
+    name: "Denai Alam",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "dengkil",
+    name: "Dengkil",
     agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
   },
   {
     id: "jenderam",
-    name: "JENDERAM",
+    name: "Jenderam",
     agents: [AGENT_CONTACTS.AHDA],
-  },
-  {
-    id: "langat-murni-olak-lempit-banting",
-    name: "LANGAT MURNI/OLAK LEMPIT/BANTING",
-    agents: [AGENT_CONTACTS.AHDA],
-  },
-  {
-    id: "teluk-panglima-garang",
-    name: "TELUK PANGLIMA GARANG",
-    agents: [AGENT_CONTACTS.AHDA],
-  },
-  {
-    id: "putrajaya-cyberjaya",
-    name: "PUTRAJAYA/CYBERJAYA",
-    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
-  },
-  {
-    id: "puchong-puj-lestari",
-    name: "PUCHONG/PUJ/LESTARI",
-    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
-  },
-  {
-    id: "bangi",
-    name: "BANGI",
-    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
   },
   {
     id: "kajang",
-    name: "KAJANG",
+    name: "Kajang",
     agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
   },
   {
-    id: "serdang-sri-kembangan",
-    name: "SERDANG/SRI KEMBANGAN",
-    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
-  },
-  {
-    id: "cheras-btho-alam-damai",
-    name: "CHERAS/BTHO/ALAM DAMAI",
-    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
-  },
-  {
-    id: "kuala-lumpur",
-    name: "KUALA LUMPUR",
-    agents: [AGENT_CONTACTS.NAZIHAH],
-  },
-  {
-    id: "bdr-saujana-putra",
-    name: "BDR SAUJANA PUTRA",
-    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.ALIA],
-  },
-  {
-    id: "putra-heights-usj",
-    name: "PUTRA HEIGHTS/USJ",
-    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA],
-  },
-  {
     id: "klang",
-    name: "KLANG",
+    name: "Klang",
     agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.AHDA],
   },
   {
+    id: "kota-warisan",
+    name: "Kota Warisan",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "kuala-lumpur",
+    name: "Kuala Lumpur",
+    agents: [AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "langat-murni",
+    name: "Langat Murni",
+    agents: [AGENT_CONTACTS.AHDA],
+  },
+  {
+    id: "lestari",
+    name: "Lestari",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "nilai",
+    name: "Nilai",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "olak-lempit",
+    name: "Olak Lempit",
+    agents: [AGENT_CONTACTS.AHDA],
+  },
+  {
+    id: "puchong",
+    name: "Puchong",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "puncak-jalil",
+    name: "Puncak Jalil",
+    agents: [AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "putra-heights",
+    name: "Putra Heights",
+    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA],
+  },
+  {
+    id: "putrajaya",
+    name: "Putrajaya",
+    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "salak",
+    name: "Salak",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "senawang",
+    name: "Senawang",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "sepang",
+    name: "Sepang",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.ALIA],
+  },
+  {
+    id: "serdang",
+    name: "Serdang",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "seremban",
+    name: "Seremban",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
+    id: "seri-kembangan",
+    name: "Seri Kembangan",
+    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA, AGENT_CONTACTS.NAZIHAH],
+  },
+  {
     id: "shah-alam",
-    name: "SHAH ALAM",
+    name: "Shah Alam",
     agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.ALIA],
   },
   {
-    id: "bukit-jelutong-denai-alam-alam-idaman",
-    name: "BUKIT JELUTONG/DENAI ALAM/ALAM IDAMAN",
-    agents: [AGENT_CONTACTS.AHDA, AGENT_CONTACTS.ALIA],
+    id: "teluk-panglima-garang",
+    name: "Teluk Panglima Garang",
+    agents: [AGENT_CONTACTS.AHDA],
+  },
+  {
+    id: "usj",
+    name: "USJ",
+    agents: [AGENT_CONTACTS.NAZIHAH, AGENT_CONTACTS.AHDA, AGENT_CONTACTS.HUSNA],
   },
 ];
+
+export const COVERAGE_AREA_FULL_NAMES: string[] = DELIVERY_AREAS.map((area) => area.name);
 
 export const DEFAULT_DELIVERY_AREA = DELIVERY_AREAS[0];
 

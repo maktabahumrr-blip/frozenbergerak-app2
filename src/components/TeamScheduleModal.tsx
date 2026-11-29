@@ -52,47 +52,11 @@ import {
   parseScheduleDate,
   prunePastSchedules
 } from "../utils/scheduleDateHelper";
+import { COVERAGE_AREA_FULL_NAMES } from "../data/deliveryAgents";
 
 export const TEAM_NAME_OPTIONS = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
 
-export const COVERAGE_AREA_OPTIONS = [
-  "Nilai",
-  "Seremban",
-  "Senawang",
-  "Seri Putra",
-  "Bukit Mahkota",
-  "Salak",
-  "BBST",
-  "Sepang",
-  "Kota Warisan",
-  "Dengkil",
-  "Jenderam",
-  "Langat Murni",
-  "Olak Lempit",
-  "Banting",
-  "Teluk Panglima Garang",
-  "Putrajaya",
-  "Cyberjaya",
-  "Puchong",
-  "PUJ",
-  "Lestari",
-  "Bangi",
-  "Kajang",
-  "Serdang",
-  "Sri Kembangan",
-  "Cheras",
-  "BTHO",
-  "Alam Damai",
-  "Kuala Lumpur",
-  "Bdr Saujana Putra",
-  "Putra Heights",
-  "USJ",
-  "Klang",
-  "Shah Alam",
-  "Bukit Jelutong",
-  "Denai Alam",
-  "Alam Idaman"
-] as const;
+export const COVERAGE_AREA_OPTIONS: readonly string[] = COVERAGE_AREA_FULL_NAMES;
 
 interface TeamScheduleModalProps {
   isOpen: boolean;
@@ -434,27 +398,39 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
       .filter(Boolean);
     const matched: string[] = [];
     tokens.forEach((tok) => {
+      const normalizedTok = tok.toLowerCase() === "izyan" ? "Nazihah" : tok;
       const canonical = TEAM_NAME_OPTIONS.find(
-        (opt) => opt.toLowerCase() === tok.toLowerCase()
+        (opt) => opt.toLowerCase() === normalizedTok.toLowerCase()
       );
-      matched.push(canonical || tok);
+      matched.push(canonical || normalizedTok);
     });
     return Array.from(new Set(matched));
+  };
+
+  const LEGACY_AREA_ALIASES: Record<string, string> = {
+    bbst: "Bandar Baru Salak Tinggi",
+    btho: "Bandar Tun Hussein Onn",
+    puj: "Puncak Jalil",
+    "seri putra": "Bandar Seri Putra",
+    "bdr saujana putra": "Bandar Saujana Putra",
+    "sri kembangan": "Seri Kembangan",
   };
 
   const parseAreasFromString = (raw: string): string[] => {
     const clean = String(raw || "").trim();
     if (!clean) return [];
     const tokens = clean
-      .split(/[,;\n•|]+/)
+      .split(/[,;/\n•|]+/)
       .map((s) => s.trim())
       .filter(Boolean);
     const matched: string[] = [];
     tokens.forEach((tok) => {
+      const aliasTarget = LEGACY_AREA_ALIASES[tok.toLowerCase()];
+      const lookup = aliasTarget || tok;
       const canonical = COVERAGE_AREA_OPTIONS.find(
-        (opt) => opt.toLowerCase() === tok.toLowerCase()
+        (opt) => opt.toLowerCase() === lookup.toLowerCase()
       );
-      matched.push(canonical || tok);
+      matched.push(canonical || lookup);
     });
     return Array.from(new Set(matched));
   };
