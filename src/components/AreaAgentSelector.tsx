@@ -103,7 +103,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari kawasan atau nama agen (cth: Alam Damai, Nazihah)..."
+              placeholder="Cari kawasan, negeri atau agen (cth: Alam Damai, Selangor, Nazihah)..."
               className="w-full pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
             />
             {searchTerm && (

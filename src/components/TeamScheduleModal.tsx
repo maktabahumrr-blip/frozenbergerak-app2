@@ -173,7 +173,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
   // Derived combined strings
   const teamName = useMemo(() => selectedTeams.join(", "), [selectedTeams]);
-  const locations = useMemo(() => selectedAreas.join(", "), [selectedAreas]);
+  const locations = useMemo(() => selectedAreas.join(" • "), [selectedAreas]);
 
   const [todayKey, setTodayKey] = useState<string>(() => getLocalTodayIso());
 
@@ -408,30 +408,102 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
   };
 
   const LEGACY_AREA_ALIASES: Record<string, string> = {
-    bbst: "Bandar Baru Salak Tinggi",
-    btho: "Bandar Tun Hussein Onn",
-    puj: "Puncak Jalil",
-    "seri putra": "Bandar Seri Putra",
-    "bdr saujana putra": "Bandar Saujana Putra",
-    "sri kembangan": "Seri Kembangan",
+    salak: "Bandar Baru Salak Tinggi, Selangor",
+    bbst: "Bandar Baru Salak Tinggi, Selangor",
+    "bandar baru salak tinggi": "Bandar Baru Salak Tinggi, Selangor",
+    btho: "Bandar Tun Hussein Onn, Selangor",
+    "bandar tun hussein onn": "Bandar Tun Hussein Onn, Selangor",
+    puj: "Puncak Jalil, Selangor",
+    "puncak jalil": "Puncak Jalil, Selangor",
+    "seri putra": "Bandar Seri Putra, Selangor",
+    "bandar seri putra": "Bandar Seri Putra, Selangor",
+    "bdr saujana putra": "Bandar Saujana Putra, Selangor",
+    "bandar saujana putra": "Bandar Saujana Putra, Selangor",
+    "sri kembangan": "Seri Kembangan, Selangor",
+    "seri kembangan": "Seri Kembangan, Selangor",
+    "alam damai": "Alam Damai, Kuala Lumpur",
+    "alam idaman": "Alam Idaman, Selangor",
+    bangi: "Bangi, Selangor",
+    banting: "Banting, Selangor",
+    "bukit jelutong": "Bukit Jelutong, Selangor",
+    "bukit mahkota": "Bukit Mahkota, Selangor",
+    cheras: "Cheras, Kuala Lumpur / Selangor",
+    cyberjaya: "Cyberjaya, Selangor",
+    "denai alam": "Denai Alam, Selangor",
+    dengkil: "Dengkil, Selangor",
+    jenderam: "Jenderam, Selangor",
+    kajang: "Kajang, Selangor",
+    klang: "Klang, Selangor",
+    "kota warisan": "Kota Warisan, Selangor",
+    "kuala lumpur": "Kuala Lumpur",
+    "langat murni": "Langat Murni, Selangor",
+    lestari: "Lestari, Selangor",
+    nilai: "Nilai, Negeri Sembilan",
+    "olak lempit": "Olak Lempit, Selangor",
+    puchong: "Puchong, Selangor",
+    "putra heights": "Putra Heights, Selangor",
+    putrajaya: "Putrajaya",
+    senawang: "Senawang, Negeri Sembilan",
+    sepang: "Sepang, Selangor",
+    serdang: "Serdang, Selangor",
+    seremban: "Seremban, Negeri Sembilan",
+    "shah alam": "Shah Alam, Selangor",
+    "teluk panglima garang": "Teluk Panglima Garang, Selangor",
+    usj: "USJ, Selangor",
   };
 
   const parseAreasFromString = (raw: string): string[] => {
     const clean = String(raw || "").trim();
     if (!clean) return [];
-    const tokens = clean
-      .split(/[,;/\n•|]+/)
+    const primarySegments = clean
+      .split(/[;\n•|]+/)
       .map((s) => s.trim())
       .filter(Boolean);
     const matched: string[] = [];
-    tokens.forEach((tok) => {
-      const aliasTarget = LEGACY_AREA_ALIASES[tok.toLowerCase()];
-      const lookup = aliasTarget || tok;
-      const canonical = COVERAGE_AREA_OPTIONS.find(
-        (opt) => opt.toLowerCase() === lookup.toLowerCase()
+    const sortedCanonical = [...COVERAGE_AREA_OPTIONS].sort((a, b) => b.length - a.length);
+
+    primarySegments.forEach((segment) => {
+      const exactCanonical = COVERAGE_AREA_OPTIONS.find(
+        (opt) => opt.toLowerCase() === segment.toLowerCase()
       );
-      matched.push(canonical || lookup);
+      if (exactCanonical) {
+        matched.push(exactCanonical);
+        return;
+      }
+
+      const directAlias = LEGACY_AREA_ALIASES[segment.toLowerCase()];
+      if (directAlias) {
+        matched.push(directAlias);
+        return;
+      }
+
+      let remaining = segment;
+      sortedCanonical.forEach((opt) => {
+        const escaped = opt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const rx = new RegExp(`(^|[,/\\s])${escaped}(?=$|[,/\\s])`, "gi");
+        if (rx.test(remaining)) {
+          matched.push(opt);
+          remaining = remaining.replace(rx, " ");
+        }
+      });
+
+      const subTokens = remaining
+        .split(/[,/]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      subTokens.forEach((tok) => {
+        const lowerTok = tok.toLowerCase();
+        if (lowerTok === "selangor" || lowerTok === "negeri sembilan") return;
+        const aliasTarget = LEGACY_AREA_ALIASES[lowerTok];
+        if (aliasTarget) {
+          matched.push(aliasTarget);
+          return;
+        }
+        const canonical = COVERAGE_AREA_OPTIONS.find((opt) => opt.toLowerCase() === lowerTok);
+        matched.push(canonical || tok);
+      });
     });
+
     return Array.from(new Set(matched));
   };
 
