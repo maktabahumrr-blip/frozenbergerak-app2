@@ -39,6 +39,49 @@ interface ScheduleViewProps {
   onNavigateToCatalog: () => void;
 }
 
+const parseLocationLines = (raw?: string): string[] => {
+  const clean = String(raw || "").trim();
+  if (!clean) return ["Kawasan Perkhidmatan"];
+
+  const primarySegments = clean
+    .split(/[;\n•|]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (primarySegments.length === 0) return ["Kawasan Perkhidmatan"];
+
+  const STATE_PART_RE = /^(selangor|kuala lumpur|negeri sembilan|kuala lumpur\s*\/\s*selangor)$/i;
+  const lines: string[] = [];
+
+  primarySegments.forEach((seg) => {
+    if (!seg.includes(",")) {
+      lines.push(seg);
+      return;
+    }
+
+    const commaParts = seg.split(",").map((p) => p.trim()).filter(Boolean);
+    if (commaParts.length === 2 && STATE_PART_RE.test(commaParts[1])) {
+      lines.push(`${commaParts[0]}, ${commaParts[1]}`);
+      return;
+    }
+
+    let i = 0;
+    while (i < commaParts.length) {
+      const current = commaParts[i];
+      const next = commaParts[i + 1];
+      if (next && STATE_PART_RE.test(next)) {
+        lines.push(`${current}, ${next}`);
+        i += 2;
+      } else {
+        lines.push(current);
+        i += 1;
+      }
+    }
+  });
+
+  return lines.length > 0 ? lines : ["Kawasan Perkhidmatan"];
+};
+
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   storeConfig,
   onNavigateToCatalog,
@@ -393,11 +436,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   ""
               ).trim();
               const hasTeamName = Boolean(resolvedTeamName);
+              const locationLines = parseLocationLines(item.locations);
 
               return (
                 <div 
                   key={item.id} 
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all shadow-2xs space-y-3 ${
+                  className={`p-4 sm:p-5 rounded-2xl border transition-all shadow-2xs space-y-3.5 ${
                     isMoving 
                       ? "bg-emerald-50/40 border-emerald-200" 
                       : "bg-slate-50 border-slate-200"
@@ -441,15 +485,25 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Row 2: Kawasan Pergerakan */}
-                  <div className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 font-semibold bg-white p-3 rounded-xl border border-slate-150">
-                    <MapPin className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                        Kawasan / Laluan Pergerakan:
-                      </span>
-                      <span className="text-slate-900 font-bold">{item.locations || "Kawasan Perkhidmatan"}</span>
-                    </div>
+                  {/* Row 2: Kawasan Pergerakan (Susunan Per Baris) */}
+                  <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 space-y-2.5">
+                    <span className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-400 block tracking-wider">
+                      Kawasan / Laluan Pergerakan:
+                    </span>
+                    <ul className="space-y-2">
+                      {locationLines.map((loc, idx) => (
+                        <li
+                          key={`${item.id}-loc-${idx}`}
+                          className="flex items-start gap-2.5 text-[13px] sm:text-sm font-bold text-slate-900 leading-relaxed"
+                        >
+                          <MapPin
+                            className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-1"
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0 flex-1 break-words">{loc}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               );
