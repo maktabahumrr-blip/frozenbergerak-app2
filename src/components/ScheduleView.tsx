@@ -116,12 +116,43 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     agents: AgentContact[];
   } | null>(null);
   const scheduleScrollRef = useRef<HTMLDivElement | null>(null);
+  const [activeScheduleIdx, setActiveScheduleIdx] = useState<number>(0);
 
-  const scrollSchedulesBy = (direction: "left" | "right") => {
+  const scrollToScheduleIndex = (idx: number) => {
     const el = scheduleScrollRef.current;
     if (!el) return;
-    const step = Math.max(280, Math.round(el.clientWidth * 0.85));
-    el.scrollBy({ left: direction === "right" ? step : -step, behavior: "smooth" });
+    const cards = Array.from(el.children) as HTMLElement[];
+    const clampedIdx = Math.max(0, Math.min(idx, cards.length - 1));
+    const targetCard = cards[clampedIdx];
+    if (!targetCard) return;
+    const targetLeft = targetCard.offsetLeft - (el.clientWidth - targetCard.offsetWidth) / 2;
+    el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    setActiveScheduleIdx(clampedIdx);
+  };
+
+  const handleScheduleScroll = () => {
+    const el = scheduleScrollRef.current;
+    if (!el || el.children.length === 0) return;
+    const cards = Array.from(el.children) as HTMLElement[];
+    const viewportCenter = el.scrollLeft + el.clientWidth / 2;
+    let closestIdx = 0;
+    let minDist = Number.POSITIVE_INFINITY;
+    cards.forEach((card, i) => {
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+      const dist = Math.abs(cardCenter - viewportCenter);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    });
+    if (closestIdx !== activeScheduleIdx) {
+      setActiveScheduleIdx(closestIdx);
+    }
+  };
+
+  const scrollSchedulesBy = (direction: "left" | "right") => {
+    const nextIdx = direction === "right" ? activeScheduleIdx + 1 : activeScheduleIdx - 1;
+    scrollToScheduleIndex(nextIdx);
   };
 
   // Track current local calendar day so entering a new day auto-removes yesterday's schedules immediately
@@ -137,6 +168,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     () => displayedSchedules.filter((item) => isTodaySchedule(item, referenceDate)),
     [displayedSchedules, referenceDate]
   );
+
+  useEffect(() => {
+    if (activeScheduleIdx >= displayedSchedules.length && displayedSchedules.length > 0) {
+      setActiveScheduleIdx(0);
+    }
+  }, [displayedSchedules.length, activeScheduleIdx]);
 
   // Pending Team Approvals state for Admin alert
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
@@ -477,24 +514,51 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </button>
           </div>
         ) : displayedSchedules.length > 0 ? (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {displayedSchedules.length > 1 && (
-              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
-                <span>Leret kiri / kanan untuk lihat {displayedSchedules.length} jadual</span>
-                <div className="hidden sm:flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div
+                  className="inline-flex items-center gap-1 p-1 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/25 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  role="tablist"
+                  aria-label="Pilih jadual"
+                >
+                  {displayedSchedules.map((sched, idx) => {
+                    const isActive = idx === activeScheduleIdx;
+                    return (
+                      <button
+                        key={`tab-${sched.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => scrollToScheduleIndex(idx)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer active:scale-[0.98] ${
+                          isActive
+                            ? "bg-[#0B3D91] text-white shadow-2xs"
+                            : "text-[#0B3D91]/75 hover:text-[#0B3D91] hover:bg-white/70"
+                        }`}
+                      >
+                        {displayedSchedules.length <= 3 ? `Jadual ${idx + 1}` : `${idx + 1}`}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => scrollSchedulesBy("left")}
+                    disabled={activeScheduleIdx <= 0}
                     aria-label="Jadual sebelumnya"
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-full bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border border-[#3BA7F2]/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => scrollSchedulesBy("right")}
+                    disabled={activeScheduleIdx >= displayedSchedules.length - 1}
                     aria-label="Jadual seterusnya"
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-full bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border border-[#3BA7F2]/25 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -504,6 +568,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
             <div
               ref={scheduleScrollRef}
+              onScroll={handleScheduleScroll}
               className="-mx-4 px-4 sm:-mx-6 sm:px-6 flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 scroll-px-4 sm:scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {displayedSchedules.map((item) => {
@@ -552,7 +617,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         : "w-full shrink-0 snap-center"
                     } p-4 sm:p-5 rounded-2xl border transition-all shadow-2xs flex flex-col justify-between gap-3.5 ${
                       isMoving
-                        ? "bg-emerald-50/40 border-emerald-200"
+                        ? "bg-[#E8F6FF]/60 border-[#3BA7F2]/35"
                         : "bg-slate-50 border-slate-200"
                     }`}
                   >
@@ -561,7 +626,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap min-w-0">
                           <span className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-                            <CalendarDays className="w-4 h-4 text-blue-600 shrink-0" />
+                            <CalendarDays className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                             <span>{item.date}</span>
                           </span>
                           {hasTeamName && (
@@ -575,11 +640,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                                 })
                               }
                               title="Tekan untuk pilih ahli pasukan & chat WhatsApp"
-                              className="text-xs font-bold text-blue-900 bg-white hover:bg-emerald-50 hover:border-emerald-300 px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                              className="text-xs font-bold text-[#0B3D91] bg-white hover:bg-[#E8F6FF] hover:border-[#3BA7F2] px-2.5 py-1 rounded-xl border border-[#3BA7F2]/30 flex items-center gap-1.5 transition-all shadow-2xs active:scale-[0.98] cursor-pointer"
                             >
-                              <Users className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              <Users className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0" />
                               <span>{resolvedTeamName}</span>
-                              <ChevronDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              <ChevronDown className="w-3.5 h-3.5 text-[#0B3D91] shrink-0" />
                             </button>
                           )}
                         </div>
@@ -587,8 +652,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         {/* Status Badge */}
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           {isMoving && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-xs">
-                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/35 shadow-2xs">
+                              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7FE7D6] opacity-80" />
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#7FE7D6]" />
+                              </span>
                               Sedang Bergerak
                             </span>
                           )}
@@ -664,6 +732,30 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 );
               })}
             </div>
+
+            {displayedSchedules.length > 1 && (
+              <div
+                className="flex items-center justify-center gap-1.5 pt-0.5"
+                aria-label="Penunjuk jadual"
+              >
+                {displayedSchedules.map((sched, idx) => {
+                  const isActive = idx === activeScheduleIdx;
+                  return (
+                    <button
+                      key={`dot-${sched.id}`}
+                      type="button"
+                      onClick={() => scrollToScheduleIndex(idx)}
+                      aria-label={`Lihat jadual ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        isActive
+                          ? "w-6 bg-[#0B3D91] ring-2 ring-[#7FE7D6]/60"
+                          : "w-1.5 bg-[#3BA7F2]/30 hover:bg-[#3BA7F2]/60"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-8 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center space-y-3">
