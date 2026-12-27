@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   Info,
   AlertCircle,
+  Check,
   CheckCircle2
 } from "lucide-react";
 import { AgentContact, CartItem, CustomerOrderInfo, DeliveryArea } from "../types";
@@ -145,15 +146,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
         <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col h-full">
           {/* Drawer Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-900 text-white shrink-0 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
-                  <ShoppingBag className="w-4 h-4 text-white" />
+          <div className="p-4 sm:p-5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white shrink-0 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-[#7FE7D6]/40 flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5 text-[#7FE7D6]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base">Senarai Pesanan Anda</h3>
-                  <p className="text-[13px] text-slate-300">
+                  <h3 className="font-extrabold text-base leading-tight">Senarai Pesanan Anda</h3>
+                  <p className="text-[13px] text-[#E8F6FF]/90 mt-0.5">
                     {totalItemCount} pek dipilih • Langkah {step} / 5
                   </p>
                 </div>
@@ -161,56 +162,78 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer active:scale-[0.98]"
                 aria-label="Tutup Troli"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* 5-Step Progress Navigation */}
+            {/* 5-Step Progress Indicator (Ocean Breeze) */}
             {safeItems.length > 0 && (
-              <div className="grid grid-cols-5 gap-1">
-                {STEPS.map((s) => {
-                  const isActive = step === s.id;
-                  const isDone = step > s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setStep(s.id)}
-                      className={`py-1.5 px-1 rounded-lg text-center transition-all cursor-pointer ${
-                        isActive
-                          ? "bg-blue-600 text-white font-bold shadow-xs"
-                          : isDone
-                          ? "bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-400/30"
-                          : "bg-slate-800 text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      <div className="text-[11px] font-extrabold leading-none">{s.id}</div>
-                      <div className="text-[11px] truncate mt-0.5">{s.title}</div>
-                    </button>
-                  );
-                })}
+              <div className="space-y-2">
+                <div className="h-1.5 w-full bg-white/20 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#7FE7D6] rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${(step / STEPS.length) * 100}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {STEPS.map((s) => {
+                    const isActive = step === s.id;
+                    const isDone = step > s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setStep(s.id)}
+                        className="group flex flex-col items-center gap-1 py-1 rounded-xl transition-all cursor-pointer active:scale-[0.98]"
+                      >
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold transition-all border ${
+                            isActive
+                              ? "bg-white text-[#0B3D91] border-[#7FE7D6] ring-2 ring-[#7FE7D6]/60 shadow-sm"
+                              : isDone
+                              ? "bg-[#7FE7D6]/25 text-[#7FE7D6] border-[#7FE7D6]/60"
+                              : "bg-white/10 text-[#E8F6FF]/80 border-white/20 group-hover:bg-white/20"
+                          }`}
+                        >
+                          {isDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : s.id}
+                        </div>
+                        <span
+                          className={`text-[11px] truncate max-w-full leading-none transition-colors ${
+                            isActive
+                              ? "text-white font-extrabold"
+                              : isDone
+                              ? "text-[#7FE7D6] font-bold"
+                              : "text-[#E8F6FF]/75 font-medium group-hover:text-white"
+                          }`}
+                        >
+                          {s.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
 
           {/* Drawer Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-slate-50/60">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-[#E8F6FF]/45">
             {safeItems.length === 0 ? (
-              <div className="text-center py-12 space-y-3 bg-white rounded-2xl p-6 border border-slate-100 shadow-xs">
-                <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              <div className="text-center py-12 space-y-3 bg-white rounded-2xl p-6 border border-[#3BA7F2]/20 shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-[#E8F6FF] text-[#3BA7F2] mx-auto flex items-center justify-center">
                   <ShoppingBag className="w-7 h-7" />
                 </div>
-                <h4 className="font-bold text-slate-800 text-base">Senarai Masih Kosong</h4>
+                <h4 className="font-bold text-[#0B3D91] text-base">Senarai Masih Kosong</h4>
                 <p className="text-sm text-slate-500 max-w-xs mx-auto">
                   Sila pilih makanan frozen kegemaran anda daripada katalog untuk memulakan pesanan.
                 </p>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-xs hover:bg-blue-700 cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B3D91] text-white text-sm font-bold shadow-xs hover:bg-[#093278] transition-all cursor-pointer active:scale-[0.98]"
                 >
                   Lihat Katalog Sekarang
                 </button>
@@ -222,14 +245,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* ========================================================= */}
                 {step === 1 && (
                   <div className="space-y-3 animate-fadeIn">
-                    <div className="flex items-center justify-between text-[13px] pb-2 border-b border-slate-200">
-                      <span className="font-bold text-slate-800">
+                    <div className="flex items-center justify-between text-[13px] pb-2 border-b border-[#3BA7F2]/20">
+                      <span className="font-bold text-[#0B3D91]">
                         Langkah 1: Semak Produk ({safeItems.length} item)
                       </span>
                       <button
                         type="button"
                         onClick={onClearCart}
-                        className="text-red-500 hover:text-red-700 font-semibold flex items-center gap-1 text-[13px] cursor-pointer"
+                        className="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 text-[13px] cursor-pointer active:scale-[0.98]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Kosongkan
@@ -247,7 +270,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       return (
                         <div
                           key={pId}
-                          className="flex gap-3 p-3 rounded-xl bg-white border border-slate-200/80 items-center justify-between shadow-2xs"
+                          className="flex gap-3 p-3.5 rounded-2xl bg-white border border-[#3BA7F2]/20 items-center justify-between shadow-2xs"
                         >
                           <img
                             src={formatImageUrl(p?.cookedImageUrl || p?.imageUrl || p?.packagingImageUrl, p?.category, p?.name, "thumb")}
@@ -258,7 +281,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             onError={(e) => {
                               handleOptimizedImageError(e.currentTarget, p?.category, p?.name, "thumb");
                             }}
-                            className="w-14 h-14 rounded-lg object-cover border border-slate-100 flex-shrink-0"
+                            className="w-14 h-14 rounded-xl object-cover border border-[#3BA7F2]/15 flex-shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <h4 className="font-bold text-sm text-slate-900 truncate">
@@ -269,7 +292,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                 <p className="text-[13px] text-slate-500">
                                   {formatCurrency(itemPrice)} / {p?.unit || "1 pek"}
                                 </p>
-                                <p className="text-[13px] font-bold text-blue-600 mt-0.5">
+                                <p className="text-[13px] font-bold text-[#0B3D91] mt-0.5">
                                   Subtotal: {formatCurrency(itemPrice * itemQty)}
                                 </p>
                               </>
@@ -281,7 +304,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </div>
 
                           {/* Quantity Controls */}
-                          <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 p-1">
+                          <div className="flex items-center border border-[#3BA7F2]/25 rounded-xl bg-[#E8F6FF]/60 p-1">
                             <button
                               type="button"
                               onClick={() => {
@@ -291,17 +314,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                   onRemoveItem(pId);
                                 }
                               }}
-                              className="w-7 h-7 rounded bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold shadow-2xs cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-white hover:bg-[#E8F6FF] flex items-center justify-center text-[#0B3D91] font-bold shadow-2xs cursor-pointer active:scale-[0.95] transition-all"
                             >
                               <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="w-8 text-center text-sm font-bold text-slate-900">
+                            <span className="w-8 text-center text-sm font-bold text-[#0B3D91]">
                               {itemQty}
                             </span>
                             <button
                               type="button"
                               onClick={() => onUpdateQuantity(pId, itemQty + 1)}
-                              className="w-7 h-7 rounded bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold shadow-2xs cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-white hover:bg-[#E8F6FF] flex items-center justify-center text-[#0B3D91] font-bold shadow-2xs cursor-pointer active:scale-[0.95] transition-all"
                             >
                               <Plus className="w-3.5 h-3.5" />
                             </button>
@@ -310,7 +333,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       );
                     })}
 
-                    <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-100 text-[13px] text-blue-900 leading-relaxed">
+                    <div className="p-3.5 rounded-xl bg-[#E8F6FF] border border-[#3BA7F2]/25 text-[13px] text-[#0B3D91] leading-relaxed">
                       <strong>Pesanan Fleksibel:</strong> Ini adalah Nota Anggaran / Pesanan Awal. Anda juga boleh membuat penambahan produk secara bersemuka (on the spot) ketika penghantaran.
                     </div>
                   </div>
@@ -320,8 +343,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* LANGKAH 2: MAKLUMAT PELANGGAN & PILIHAN KAWASAN           */}
                 {/* ========================================================= */}
                 {step === 2 && (
-                  <div className="space-y-3.5 animate-fadeIn">
-                    <div className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
+                  <div className="space-y-4 animate-fadeIn">
+                    <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 2: Maklumat Pelanggan &amp; Kawasan
                     </div>
 
@@ -337,42 +360,42 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       idPrefix="cart-step2"
                     />
 
-                    <div className="p-4 bg-white border border-slate-200 rounded-2xl space-y-3">
+                    <div className="p-4 sm:p-5 bg-white border border-[#3BA7F2]/25 rounded-2xl shadow-2xs space-y-4">
                       <div>
-                        <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
+                        <label className="block text-[13px] font-bold text-[#0B3D91] mb-2">
                           Kaedah Pesanan:
                         </label>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-1 p-1 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl">
                           <button
                             type="button"
                             onClick={() => setCustomer({ ...customer, deliveryType: "penghantaran" })}
-                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                               customer.deliveryType === "penghantaran"
-                                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                                ? "bg-[#0B3D91] text-white shadow-sm"
+                                : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                             }`}
                           >
-                            <Truck className="w-4 h-4" />
+                            <Truck className="w-4 h-4 shrink-0" />
                             <span>Penghantaran</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setCustomer({ ...customer, deliveryType: "ambil_sendiri" })}
-                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                               customer.deliveryType === "ambil_sendiri"
-                                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                                ? "bg-[#0B3D91] text-white shadow-sm"
+                                : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                             }`}
                           >
-                            <Store className="w-4 h-4" />
+                            <Store className="w-4 h-4 shrink-0" />
                             <span>Pickup &lt; 11 PG</span>
                           </button>
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                          <User className="w-4 h-4 text-slate-400" />
+                        <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                          <User className="w-4 h-4 text-[#3BA7F2]" />
                           <span>Nama Anda:</span>
                         </label>
                         <input
@@ -380,13 +403,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.name}
                           onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
                           placeholder="cth. Ahmad Faris"
-                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                          <Phone className="w-4 h-4 text-slate-400" />
+                        <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                          <Phone className="w-4 h-4 text-[#3BA7F2]" />
                           <span>No. Telefon (WhatsApp):</span>
                         </label>
                         <input
@@ -394,14 +417,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.phone}
                           onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                           placeholder="cth. 012-3456789"
-                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
                         />
                       </div>
 
                       {customer.deliveryType === "penghantaran" && (
                         <div>
-                          <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                            <MapPin className="w-4 h-4 text-slate-400" />
+                          <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4 text-[#3BA7F2]" />
                             <span>Alamat Penghantaran:</span>
                           </label>
                           <textarea
@@ -409,14 +432,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             value={customer.address}
                             onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                             placeholder="cth. No 25, Jalan Kemboja 4, Seksyen 7, Shah Alam"
-                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                            className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
                           />
                         </div>
                       )}
 
                       <div>
-                        <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                          <FileText className="w-4 h-4 text-slate-400" />
+                        <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                          <FileText className="w-4 h-4 text-[#3BA7F2]" />
                           <span>Nota Tambahan:</span>
                         </label>
                         <input
@@ -424,7 +447,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.notes}
                           onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
                           placeholder="cth. Hantar selepas jam 2 petang"
-                          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
                         />
                       </div>
                     </div>
@@ -436,14 +459,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* ========================================================= */}
                 {step === 3 && (
                   <div className="space-y-4 animate-fadeIn">
-                    <div className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
+                    <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 3: Tarikh Pilihan &amp; Nota Operasi
                     </div>
 
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 shadow-2xs space-y-3.5">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <label htmlFor="cart-planned-date" className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                          <CalendarDays className="w-4 h-4 text-blue-600" />
+                        <label htmlFor="cart-planned-date" className="text-sm font-bold text-[#0B3D91] flex items-center gap-1.5">
+                          <CalendarDays className="w-4 h-4 text-[#3BA7F2]" />
                           <span>Pilih Tarikh Rancangan Anda:</span>
                         </label>
                         <div className="flex items-center gap-1.5">
@@ -453,14 +476,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               setPlannedDate(todayIso);
                               setCustomer((prev) => ({ ...prev, plannedDate: todayIso }));
                             }}
-                            className="px-3 py-1.5 text-[13px] font-bold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 text-[13px] font-bold bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] rounded-xl border border-[#3BA7F2]/30 transition-all cursor-pointer active:scale-[0.98]"
                           >
                             Hari Ini
                           </button>
                           <button
                             type="button"
                             onClick={handleSetTomorrow}
-                            className="px-3 py-1.5 text-[13px] font-bold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 text-[13px] font-bold bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] rounded-xl border border-[#3BA7F2]/30 transition-all cursor-pointer active:scale-[0.98]"
                           >
                             Esok
                           </button>
@@ -476,26 +499,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           setPlannedDate(e.target.value);
                           setCustomer((prev) => ({ ...prev, plannedDate: e.target.value }));
                         }}
-                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-base font-bold text-[#0B3D91] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                       />
 
                       {plannedDate && (
-                        <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-[13px] text-blue-900 font-semibold">
+                        <div className="p-3 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl text-[13px] text-[#0B3D91] font-semibold">
                           Tarikh Rancangan: <strong>{formatIsoDateMalay(plannedDate)}</strong>
                         </div>
                       )}
                     </div>
 
                     {/* Nota Operasi Wajib */}
-                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-[13px] text-amber-950 leading-relaxed">
-                      <div className="font-bold text-amber-900 flex items-center gap-1.5">
-                        <Info className="w-4 h-4 text-amber-600 shrink-0" />
+                    <div className="p-4 rounded-2xl bg-[#E8F6FF]/85 border border-[#3BA7F2]/30 border-l-4 border-l-[#3BA7F2] space-y-2 text-[13px] text-[#0B3D91] leading-relaxed">
+                      <div className="font-bold text-[#0B3D91] flex items-center gap-1.5">
+                        <Info className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                         <span>Nota Operasi FrozenBergerak:</span>
                       </div>
-                      <p>
+                      <p className="text-slate-700">
                         Penghantaran terus ke rumah (Delivery). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.
                       </p>
-                      <p className="text-amber-800 text-xs">
+                      <p className="text-[#0B3D91]/80 text-xs">
                         Operasi penghantaran bergerak mengikut pesanan pelanggan. Sila pastikan tarikh yang dipilih bersesuaian.
                       </p>
                     </div>
@@ -507,12 +530,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* ========================================================= */}
                 {step === 4 && (
                   <div className="space-y-4 animate-fadeIn">
-                    <div className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
+                    <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 4: Pemilihan Agen Manual
                     </div>
 
                     <p className="text-[13px] text-slate-600 leading-relaxed">
-                      Sila pilih kawasan anda dan <strong>tekan nama agen bertugas secara manual</strong> untuk memastikan pesanan dihantar ke WhatsApp agen yang tepat.
+                      Sila pilih kawasan anda dan <strong className="text-[#0B3D91]">tekan nama agen bertugas secara manual</strong> untuk memastikan pesanan dihantar ke WhatsApp agen yang tepat.
                     </p>
 
                     <AreaAgentSelector
@@ -532,39 +555,39 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* ========================================================= */}
                 {step === 5 && (
                   <div className="space-y-4 animate-fadeIn">
-                    <div className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
+                    <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 5: Semakan Akhir &amp; Hantar ke WhatsApp
                     </div>
 
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3 text-sm">
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 shadow-2xs space-y-3 text-sm">
+                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Tarikh Pilihan:</span>
                         <span className="font-bold text-slate-900 text-right">
                           {plannedDate ? formatIsoDateMalay(plannedDate) : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Kawasan:</span>
                         <span className="font-bold text-slate-900 text-right max-w-[60%] break-words">
                           {selectedArea ? selectedArea.name : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Agen Bertugas:</span>
-                        <span className="font-bold text-emerald-700 text-right">
+                        <span className="font-bold text-[#0B3D91] text-right">
                           {selectedAgent ? `${selectedAgent.name} (+${selectedAgent.phone})` : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Jumlah Item:</span>
                         <span className="font-bold text-slate-900">{totalItemCount} pek ({safeItems.length} jenis)</span>
                       </div>
 
                       {/* Separated Prices */}
-                      <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
-                        <div className="flex items-center justify-between">
+                      <div className="bg-[#E8F6FF]/60 p-3.5 rounded-xl border border-[#3BA7F2]/20 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-semibold text-slate-600">Jumlah Belian Produk (Subtotal):</span>
-                          <span className="text-base font-black text-slate-900">
+                          <span className="text-base font-black text-[#0B3D91]">
                             {allItemsHiddenPrice
                               ? "Item pakej / random"
                               : hasHiddenPriceItems
@@ -572,28 +595,28 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               : formatCurrency(productSubtotal)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between border-t border-slate-200 pt-2">
+                        <div className="flex items-center justify-between gap-2 border-t border-[#3BA7F2]/20 pt-2">
                           <span className="text-[13px] font-semibold text-slate-600">Caj Penghantaran:</span>
-                          <span className="text-[13px] font-bold text-blue-700">Berasingan (disahkan agen)</span>
+                          <span className="text-[13px] font-bold text-[#0B3D91]">Berasingan (disahkan agen)</span>
                         </div>
                       </div>
                     </div>
 
                     {(!selectedArea || !selectedAgent || !plannedDate) && (
-                      <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-[13px] text-amber-900 flex items-start gap-2 font-semibold">
-                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="p-3.5 rounded-xl bg-[#E8F6FF] border border-[#3BA7F2]/40 text-[13px] text-[#0B3D91] flex items-start gap-2 font-semibold">
+                        <AlertCircle className="w-4 h-4 text-[#3BA7F2] shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <span>Sila lengkapkan pilihan berikut sebelum menghantar:</span>
-                          {!selectedArea && <div className="text-xs">• Pilih Kawasan di Langkah 2 / 4</div>}
-                          {!plannedDate && <div className="text-xs">• Pilih Tarikh di Langkah 3</div>}
-                          {!selectedAgent && <div className="text-xs">• Pilih Agen secara manual di Langkah 4</div>}
+                          {!selectedArea && <div className="text-xs text-slate-700">• Pilih Kawasan di Langkah 2 / 4</div>}
+                          {!plannedDate && <div className="text-xs text-slate-700">• Pilih Tarikh di Langkah 3</div>}
+                          {!selectedAgent && <div className="text-xs text-slate-700">• Pilih Agen secara manual di Langkah 4</div>}
                         </div>
                       </div>
                     )}
 
                     {canSendWhatsApp && (
-                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[13px] text-emerald-900 flex items-center gap-2 font-semibold">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div className="p-3.5 rounded-xl bg-[#E8F6FF] border border-[#7FE7D6] text-[13px] text-[#0B3D91] flex items-center gap-2 font-semibold">
+                        <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
                         <span>Pesanan bersedia dihantar kepada {selectedAgent?.name}!</span>
                       </div>
                     )}
@@ -605,12 +628,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
           {/* Drawer Footer */}
           {safeItems.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-slate-200 bg-white space-y-3 shadow-lg shrink-0">
+            <div className="p-4 sm:p-5 border-t border-[#3BA7F2]/20 bg-white space-y-3.5 shadow-[0_-4px_20px_rgba(11,61,145,0.06)] shrink-0">
               {/* Separated Pricing Summary */}
-              <div className="space-y-1">
-                <div className="flex items-baseline justify-between">
+              <div className="p-3.5 rounded-xl bg-[#E8F6FF]/55 border border-[#3BA7F2]/20 space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[13px] font-semibold text-slate-600">Subtotal Produk:</span>
-                  <span className="text-xl font-black text-slate-900">
+                  <span className="text-xl font-black text-[#0B3D91]">
                     {allItemsHiddenPrice
                       ? "Disahkan team"
                       : hasHiddenPriceItems
@@ -620,22 +643,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Caj Penghantaran:</span>
-                  <span className="font-semibold text-slate-700">Berasingan (ikut kawasan)</span>
+                  <span className="font-semibold text-[#0B3D91]">Berasingan (ikut kawasan)</span>
                 </div>
               </div>
 
               {/* Agent Badge Summary */}
               {selectedArea && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#E8F6FF]/65 border border-[#3BA7F2]/25 rounded-xl px-3.5 py-2.5 text-[#0B3D91]">
                   <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                    <UserCheck className={`w-4 h-4 shrink-0 mt-0.5 ${selectedAgent ? "text-emerald-600" : "text-amber-600"}`} />
+                    <UserCheck className={`w-4 h-4 shrink-0 mt-0.5 ${selectedAgent ? "text-[#0B3D91]" : "text-[#3BA7F2]"}`} />
                     <span className="whitespace-normal break-words leading-snug">
                       {selectedArea.name} •{" "}
                       <strong>{selectedAgent ? selectedAgent.name : "Agen belum dipilih"}</strong>
                     </span>
                   </div>
                   {selectedAgent && (
-                    <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-md text-[11px] shrink-0">
+                    <span className="font-mono font-bold text-[#0B3D91] bg-white border border-[#7FE7D6] px-2.5 py-0.5 rounded-lg text-[11px] shrink-0">
                       +{selectedAgent.phone}
                     </span>
                   )}
@@ -643,12 +666,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               )}
 
               {/* Step Navigation / Final WhatsApp CTA */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 {step > 1 && (
                   <button
                     type="button"
                     onClick={() => setStep(step - 1)}
-                    className="py-3 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center gap-1 cursor-pointer"
+                    className="py-3 px-4 rounded-xl border border-[#3BA7F2]/30 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] font-bold text-sm flex items-center gap-1 transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Undur</span>
@@ -659,7 +682,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(step + 1)}
-                    className="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                    className="flex-1 py-3 px-4 rounded-xl bg-[#0B3D91] hover:bg-[#093278] text-white font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <span>Seterusnya: {STEPS[step]?.title}</span>
                     <ChevronRight className="w-4 h-4" />
@@ -670,7 +693,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     type="button"
                     onClick={handleWhatsAppSend}
                     disabled={!canSendWhatsApp}
-                    className="flex-1 py-3.5 px-4 rounded-xl bg-green-600 hover:bg-green-700 disabled:bg-slate-300 disabled:text-slate-500 active:scale-95 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
+                    className="flex-1 py-3.5 px-4 rounded-xl bg-[#3BA7F2] hover:bg-[#0B3D91] disabled:bg-slate-200 disabled:text-slate-500 active:scale-[0.98] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed"
                   >
                     <MessageCircle className="w-5 h-5 fill-current" />
                     <span>Hantar ke WhatsApp</span>

@@ -2037,25 +2037,25 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-6 max-h-[92vh] flex flex-col">
+      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-[#3BA7F2]/25 overflow-hidden my-4 sm:my-6 max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 text-white p-5 sm:p-6 relative flex-shrink-0">
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white p-5 sm:p-6 relative flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup tetingkap"
-            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="flex items-center gap-3.5 pr-8">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-amber-300 border border-white/20 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-[#7FE7D6] border border-[#7FE7D6]/40 shrink-0">
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-400/30 tracking-wide mb-1">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/15 text-[#E8F6FF] border border-[#7FE7D6]/40 tracking-wide mb-1">
+                <Sparkles className="w-3.5 h-3.5 text-[#7FE7D6]" />
                 <span>Panel Pasukan FrozenBergerak</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
@@ -2071,8 +2071,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider shrink-0 ${
                     currentUser.role === "admin"
-                      ? "bg-amber-400 text-amber-950"
-                      : "bg-emerald-400 text-emerald-950"
+                      ? "bg-[#7FE7D6] text-[#0B3D91]"
+                      : "bg-white text-[#0B3D91]"
                   }`}
                 >
                   {currentUser.role === "admin" ? "🛡️ ADMIN" : "🚚 TEAM"}
@@ -2082,7 +2082,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Log Keluar</span>
@@ -2093,14 +2093,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
         {/* Navigation Tabs for Logged in Users */}
         {currentUser && (
-          <div className="flex border-b border-slate-200 bg-slate-50 px-4 sm:px-6 flex-shrink-0 overflow-x-auto">
+          <div className="flex border-b border-[#3BA7F2]/20 bg-[#E8F6FF]/60 px-4 sm:px-6 flex-shrink-0 overflow-x-auto">
             <button
               type="button"
               onClick={() => setActiveTab("manage")}
               className={`py-3.5 px-4 text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === "manage"
-                  ? "border-blue-600 text-blue-700 bg-white"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
+                  ? "border-[#0B3D91] text-[#0B3D91] bg-white"
+                  : "border-transparent text-slate-600 hover:text-[#0B3D91]"
               }`}
             >
               <Edit3 className="w-4 h-4" />
@@ -2117,14 +2117,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   }}
                   className={`py-3.5 px-4 text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "approvals"
-                      ? "border-blue-600 text-blue-700 bg-white"
-                      : "border-transparent text-slate-600 hover:text-slate-900"
+                      ? "border-[#0B3D91] text-[#0B3D91] bg-white"
+                      : "border-transparent text-slate-600 hover:text-[#0B3D91]"
                   }`}
                 >
                   <Mail className="w-4 h-4" />
                   <span>Kelulusan Team</span>
                   {pendingApprovalCount > 0 && (
-                    <span className="px-2 py-0.5 text-xs font-extrabold bg-amber-500 text-white rounded-full">
+                    <span className="px-2 py-0.5 text-xs font-extrabold bg-[#0B3D91] text-[#7FE7D6] rounded-full">
                       {pendingApprovalCount}
                     </span>
                   )}
@@ -2138,8 +2138,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   }}
                   className={`py-3.5 px-4 text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "roles"
-                      ? "border-blue-600 text-blue-700 bg-white"
-                      : "border-transparent text-slate-600 hover:text-slate-900"
+                      ? "border-[#0B3D91] text-[#0B3D91] bg-white"
+                      : "border-transparent text-slate-600 hover:text-[#0B3D91]"
                   }`}
                 >
                   <ShieldCheck className="w-4 h-4" />
@@ -2153,8 +2153,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               onClick={() => setActiveTab("password")}
               className={`py-3.5 px-4 text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === "password"
-                  ? "border-blue-600 text-blue-700 bg-white"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
+                  ? "border-[#0B3D91] text-[#0B3D91] bg-white"
+                  : "border-transparent text-slate-600 hover:text-[#0B3D91]"
               }`}
             >
               <Key className="w-4 h-4" />
@@ -2171,10 +2171,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                ========================================================================= */
             <div className="space-y-5 py-2">
               <div className="text-center space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto shadow-xs border border-amber-200">
-                  <Flame className="w-6 h-6 fill-amber-500 text-amber-600" />
+                <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] text-[#0B3D91] flex items-center justify-center mx-auto shadow-xs border border-[#3BA7F2]/30">
+                  <Flame className="w-6 h-6 fill-[#7FE7D6] text-[#0B3D91]" />
                 </div>
-                <h3 className="font-bold text-slate-800 text-lg">
+                <h3 className="font-bold text-[#0B3D91] text-lg">
                   {authMode === "login"
                     ? "Log Masuk Pasukan"
                     : authMode === "signup"
@@ -2191,30 +2191,30 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               {pendingApprovalNotice ? (
-                <div className="p-4 sm:p-5 bg-amber-50 border border-amber-200 rounded-2xl space-y-3.5">
+                <div className="p-4 sm:p-5 bg-[#E8F6FF]/80 border border-[#3BA7F2]/35 rounded-2xl space-y-3.5">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 bg-amber-100 text-amber-800 rounded-xl shrink-0 mt-0.5">
+                    <div className="p-2 bg-white text-[#0B3D91] border border-[#3BA7F2]/25 rounded-xl shrink-0 mt-0.5">
                       <Clock3 className="w-5 h-5" />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-sm font-bold text-amber-950">
+                      <h4 className="text-sm font-bold text-[#0B3D91]">
                         Status Akaun: Pending (Menunggu Kelulusan Admin)
                       </h4>
-                      <p className="text-sm text-amber-900 leading-relaxed">
+                      <p className="text-sm text-slate-700 leading-relaxed">
                         {pendingApprovalNotice}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-3 bg-white/85 rounded-xl border border-amber-200/80 text-[13px] text-amber-950">
+                  <div className="p-3 bg-white/90 rounded-xl border border-[#3BA7F2]/25 text-[13px] text-[#0B3D91]">
                     Permohonan anda telah direkodkan dan notifikasi telah dihantar ke{" "}
                     <strong>maktabahumrr@gmail.com</strong>. Sebaik sahaja status ditukar kepada{" "}
                     <strong>Approved</strong>, akaun anda automatik aktif untuk menguruskan jadual.
                   </div>
 
                   {resendApprovalSuccess && (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800 flex items-center gap-2 font-semibold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div className="p-3 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] flex items-center gap-2 font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
                       <span>{resendApprovalSuccess}</span>
                     </div>
                   )}
@@ -2224,7 +2224,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       type="button"
                       onClick={handleCheckPendingApprovalStatus}
                       disabled={isCheckingPendingStatus}
-                      className="flex-1 py-2.5 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                      className="flex-1 py-2.5 px-3.5 bg-[#0B3D91] hover:bg-[#093278] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                     >
                       <RefreshCw
                         className={`w-4 h-4 ${isCheckingPendingStatus ? "animate-spin" : ""}`}
@@ -2235,7 +2235,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       type="button"
                       onClick={handleResendApprovalNotification}
                       disabled={isResendingApproval}
-                      className="flex-1 py-2.5 px-3.5 bg-amber-200 hover:bg-amber-300 text-amber-950 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                      className="flex-1 py-2.5 px-3.5 bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 border border-[#3BA7F2]/35 text-[#0B3D91] rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                     >
                       <Mail className="w-4 h-4" />
                       <span>{isResendingApproval ? "Menghantar..." : "Hantar Notifikasi"}</span>
@@ -2247,7 +2247,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         setResendApprovalSuccess(null);
                         setAuthMode("login");
                       }}
-                      className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                      className="py-2.5 px-4 bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] rounded-xl text-sm font-bold transition-all cursor-pointer active:scale-[0.98]"
                     >
                       Kembali
                     </button>
@@ -2257,7 +2257,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                 <form onSubmit={handleUnifiedLogin} className="space-y-4 pt-1">
                   {authMode === "signup" && (
                     <div className="space-y-1.5">
-                      <label className="block text-[13px] font-bold text-slate-700">
+                      <label className="block text-[13px] font-bold text-[#0B3D91]">
                         Nama Penuh / Nama Team:
                       </label>
                       <input
@@ -2265,20 +2265,20 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         value={fullNameInput}
                         onChange={(e) => setFullNameInput(e.target.value)}
                         placeholder="Contoh: Nazihah / Team Frozen 2"
-                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                        className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                         required
                       />
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-[13px] font-bold text-slate-700">Email:</label>
+                    <label className="block text-[13px] font-bold text-[#0B3D91]">Email:</label>
                     <input
                       type="email"
                       value={googleEmailInput}
                       onChange={(e) => setGoogleEmailInput(e.target.value)}
                       placeholder="Masukkan alamat email anda..."
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                      className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                       autoFocus={authMode !== "signup"}
                       required
                     />
@@ -2287,7 +2287,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   {authMode !== "forgot" && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="block text-[13px] font-bold text-slate-700">
+                        <label className="block text-[13px] font-bold text-[#0B3D91]">
                           {authMode === "login"
                             ? "Kata Laluan / Password:"
                             : "Cipta Kata Laluan (min 6 aksara):"}
@@ -2300,7 +2300,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                               setAuthError("");
                               setForgotSuccess(null);
                             }}
-                            className="text-[13px] font-semibold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer"
+                            className="text-[13px] font-semibold text-[#0B3D91] hover:text-[#3BA7F2] hover:underline cursor-pointer"
                           >
                             Lupa kata laluan?
                           </button>
@@ -2312,13 +2312,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={passwordInput}
                           onChange={(e) => setPasswordInput(e.target.value)}
                           placeholder="Masukkan kata laluan..."
-                          className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none pr-11"
+                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
                           required
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91] cursor-pointer"
                           title={showPassword ? "Sembunyikan" : "Tunjukkan"}
                         >
                           {showPassword ? (
@@ -2333,7 +2333,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
                   {authMode === "signup" && (
                     <div className="space-y-1.5">
-                      <label className="block text-[13px] font-bold text-slate-700">
+                      <label className="block text-[13px] font-bold text-[#0B3D91]">
                         Sahkan Kata Laluan:
                       </label>
                       <div className="relative">
@@ -2342,13 +2342,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={confirmPasswordInput}
                           onChange={(e) => setConfirmPasswordInput(e.target.value)}
                           placeholder="Sahkan semula kata laluan..."
-                          className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none pr-11"
+                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
                           required
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91] cursor-pointer"
                           title={showConfirmPassword ? "Sembunyikan" : "Tunjukkan"}
                         >
                           {showConfirmPassword ? (
@@ -2369,8 +2369,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   )}
 
                   {forgotSuccess && (
-                    <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800 flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                    <div className="p-3.5 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] flex items-center gap-2 font-semibold">
+                      <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#0B3D91]" />
                       <span>{forgotSuccess}</span>
                     </div>
                   )}
@@ -2379,14 +2379,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="flex-1 py-3 px-4 rounded-xl border border-[#3BA7F2]/30 bg-white text-[#0B3D91] font-bold text-sm hover:bg-[#E8F6FF] transition-all cursor-pointer active:scale-[0.98]"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
                       disabled={isAuthenticating}
-                      className="flex-1 py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 py-3 px-4 rounded-xl bg-[#0B3D91] hover:bg-[#093278] text-white font-bold text-sm shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
                     >
                       {isAuthenticating
                         ? "Memproses..."
@@ -2398,7 +2398,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     </button>
                   </div>
 
-                  <div className="pt-2.5 text-center border-t border-slate-100 space-y-2">
+                  <div className="pt-2.5 text-center border-t border-[#3BA7F2]/15 space-y-2">
                     {authMode === "login" && (
                       <button
                         type="button"
@@ -2408,7 +2408,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           setForgotSuccess(null);
                           setConfirmPasswordInput("");
                         }}
-                        className="text-sm font-semibold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer block w-full text-center"
+                        className="text-sm font-semibold text-[#0B3D91] hover:text-[#3BA7F2] hover:underline cursor-pointer block w-full text-center"
                       >
                         Pendaftaran kali pertama? Cipta kata laluan &amp; mohon akses di sini.
                       </button>
@@ -2423,7 +2423,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           setForgotSuccess(null);
                           setConfirmPasswordInput("");
                         }}
-                        className="text-sm font-semibold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer block w-full text-center"
+                        className="text-sm font-semibold text-[#0B3D91] hover:text-[#3BA7F2] hover:underline cursor-pointer block w-full text-center"
                       >
                         Sudah mempunyai akaun? Log masuk di sini.
                       </button>
@@ -2437,7 +2437,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           setAuthError("");
                           setForgotSuccess(null);
                         }}
-                        className="text-sm font-semibold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer block w-full text-center"
+                        className="text-sm font-semibold text-[#0B3D91] hover:text-[#3BA7F2] hover:underline cursor-pointer block w-full text-center"
                       >
                         Kembali ke paparan Log Masuk
                       </button>
@@ -2454,7 +2454,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               {/* Top Actions Header: Refresh & Create New */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1">
                 <div>
-                  <span className="text-sm font-bold text-slate-800 block">
+                  <span className="text-sm font-bold text-[#0B3D91] block">
                     Slot Jadual Aktif ({upcomingSchedules.length}/5)
                   </span>
                   <span className="text-[13px] text-slate-500">
@@ -2466,20 +2466,20 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     type="button"
                     onClick={handleRefreshSchedules}
                     disabled={isSyncing}
-                    className="text-sm font-bold text-slate-700 hover:text-blue-700 flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-blue-50 rounded-xl transition-colors border border-slate-200 cursor-pointer"
+                    className="text-sm font-bold text-[#0B3D91] hover:bg-[#E8F6FF] flex items-center gap-1.5 px-3.5 py-2 bg-white rounded-xl transition-all border border-[#3BA7F2]/30 shadow-2xs cursor-pointer active:scale-[0.98]"
                     title="Muat semula senarai jadual terkini"
                   >
-                    <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin text-blue-600" : ""}`} />
+                    <RefreshCw className={`w-4 h-4 text-[#3BA7F2] ${isSyncing ? "animate-spin" : ""}`} />
                     <span>{isSyncing ? "Memuat..." : "Muat Semula"}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => populateFormWithSchedule(null)}
-                    className="text-sm font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-200 cursor-pointer"
+                    className="text-sm font-bold text-white hover:bg-[#093278] flex items-center gap-1.5 px-3.5 py-2 bg-[#0B3D91] rounded-xl transition-all border border-[#0B3D91] shadow-xs cursor-pointer active:scale-[0.98]"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>+ Tambah Baru</span>
+                    <span>Tambah Baru</span>
                   </button>
                 </div>
               </div>
@@ -2494,10 +2494,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         key={s.id}
                         type="button"
                         onClick={() => populateFormWithSchedule(s)}
-                        className={`flex-shrink-0 w-56 px-3.5 py-3 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
+                        className={`flex-shrink-0 w-56 px-3.5 py-3 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 active:scale-[0.98] ${
                           isSel
-                            ? "bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/25"
-                            : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
+                            ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-sm ring-2 ring-[#7FE7D6]/60"
+                            : "bg-white text-slate-800 border-[#3BA7F2]/25 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/50"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -2506,7 +2506,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           </span>
                           <span
                             className={`text-[12px] px-2 py-0.5 rounded-lg font-bold ${
-                              isSel ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                              isSel ? "bg-white/20 text-[#7FE7D6]" : "bg-[#E8F6FF] text-[#0B3D91]"
                             }`}
                           >
                             {s.status}
@@ -2517,7 +2517,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         </div>
                         <div
                           className={`text-[13px] font-normal line-clamp-2 whitespace-normal break-words ${
-                            isSel ? "text-blue-100" : "text-slate-600"
+                            isSel ? "text-[#E8F6FF]/90" : "text-slate-600"
                           }`}
                         >
                           {s.locations || "Kawasan Liputan"}
@@ -2529,26 +2529,30 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               )}
 
               {/* Stepper Tabs (Prevents tall one-page scrolling) */}
-              <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
+              <div className="grid grid-cols-2 gap-2 p-1.5 bg-[#E8F6FF] rounded-2xl border border-[#3BA7F2]/25">
                 <button
                   type="button"
                   onClick={() => setManageStep(1)}
-                  className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 transition-all cursor-pointer active:scale-[0.98] ${
                     manageStep === 1
-                      ? "bg-white text-blue-700 shadow-xs border border-blue-200"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-[#0B3D91] shadow-xs border border-[#3BA7F2]/40"
+                      : "text-slate-600 hover:text-[#0B3D91] border border-transparent"
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                    className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 transition-all ${
                       manageStep === 1
-                        ? "bg-blue-600 text-white"
+                        ? "bg-[#0B3D91] text-white ring-2 ring-[#7FE7D6]/60"
                         : selectedTeams.length > 0 && date
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-200 text-slate-600"
+                        ? "bg-[#3BA7F2] text-white"
+                        : "bg-white text-slate-500 border border-[#3BA7F2]/30"
                     }`}
                   >
-                    1
+                    {manageStep !== 1 && selectedTeams.length > 0 && date ? (
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    ) : (
+                      "1"
+                    )}
                   </span>
                   <span className="whitespace-normal text-center">Team, Tarikh &amp; Status</span>
                 </button>
@@ -2556,22 +2560,26 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setManageStep(2)}
-                  className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 transition-all cursor-pointer active:scale-[0.98] ${
                     manageStep === 2
-                      ? "bg-white text-blue-700 shadow-xs border border-blue-200"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-[#0B3D91] shadow-xs border border-[#3BA7F2]/40"
+                      : "text-slate-600 hover:text-[#0B3D91] border border-transparent"
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                    className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 transition-all ${
                       manageStep === 2
-                        ? "bg-blue-600 text-white"
+                        ? "bg-[#0B3D91] text-white ring-2 ring-[#7FE7D6]/60"
                         : selectedAreas.length > 0
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-200 text-slate-600"
+                        ? "bg-[#3BA7F2] text-white"
+                        : "bg-white text-slate-500 border border-[#3BA7F2]/30"
                     }`}
                   >
-                    2
+                    {manageStep !== 2 && selectedAreas.length > 0 ? (
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    ) : (
+                      "2"
+                    )}
                   </span>
                   <span className="whitespace-normal text-center">
                     Kawasan ({selectedAreas.length}) &amp; Simpan
@@ -2581,14 +2589,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
               {manageStep === 1 ? (
                 /* ================= STEP 1: NAMA TEAM (TICK), TARIKH & STATUS ================= */
-                <div className="bg-slate-50/90 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-5">
+                <div className="bg-[#E8F6FF]/45 p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 space-y-5">
                   {/* 1. NAMA TEAM (Tick/Select Chips - Tanpa Perlu Menaip) */}
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <label className="block text-[13px] font-bold text-slate-800 uppercase tracking-wide">
+                      <label className="block text-[13px] font-bold text-[#0B3D91] uppercase tracking-wide">
                         1. Pilih / Tick Nama Team:
                       </label>
-                      <span className="text-[13px] font-semibold text-blue-700">
+                      <span className="text-[13px] font-semibold text-[#0B3D91]/80">
                         {selectedTeams.length > 0
                           ? `Dipilih: ${selectedTeams.join(", ")}`
                           : "Ketik untuk pilih nama team"}
@@ -2603,17 +2611,17 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             key={name}
                             type="button"
                             onClick={() => toggleTeamOption(name)}
-                            className={`py-3 px-3.5 rounded-xl text-[15px] font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                            className={`py-3 px-3.5 rounded-xl text-[15px] font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                               isTicked
-                                ? "bg-blue-600 text-white border-blue-600 shadow-xs ring-2 ring-blue-500/20"
-                                : "bg-white text-slate-800 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50"
+                                ? "bg-[#E8F6FF] text-[#0B3D91] border-[#0B3D91] shadow-xs ring-2 ring-[#7FE7D6]/60"
+                                : "bg-white text-slate-700 border-[#3BA7F2]/25 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                             }`}
                           >
                             <span
-                              className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
+                              className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
                                 isTicked
-                                  ? "bg-white text-blue-600 border-white"
-                                  : "bg-slate-50 border-slate-300 text-transparent"
+                                  ? "bg-[#0B3D91] text-[#7FE7D6] border-[#0B3D91]"
+                                  : "bg-white border-[#3BA7F2]/40 text-transparent"
                               }`}
                             >
                               <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -2628,7 +2636,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   {/* 2. TARIKH (Kalendar + Butang Hari Ini / Esok Jelas) */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <label className="block text-[13px] font-bold text-slate-800 uppercase tracking-wide">
+                      <label className="block text-[13px] font-bold text-[#0B3D91] uppercase tracking-wide">
                         2. Tarikh Pergerakan:
                       </label>
                       <div className="flex items-center gap-2">
@@ -2639,7 +2647,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             setRawDateIso(todayStr);
                             setDate(formatDateMalay(todayStr));
                           }}
-                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 rounded-xl text-slate-800 transition-colors cursor-pointer"
+                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 hover:border-[#3BA7F2] rounded-xl text-[#0B3D91] transition-all cursor-pointer active:scale-[0.98]"
                         >
                           📅 Hari Ini
                         </button>
@@ -2652,7 +2660,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             setRawDateIso(tomorrowStr);
                             setDate(formatDateMalay(tomorrowStr));
                           }}
-                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-400 rounded-xl text-slate-800 transition-colors cursor-pointer"
+                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 hover:border-[#3BA7F2] rounded-xl text-[#0B3D91] transition-all cursor-pointer active:scale-[0.98]"
                         >
                           📅 Esok
                         </button>
@@ -2671,7 +2679,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                               setDate(formatDateMalay(e.target.value));
                             }
                           }}
-                          className="w-full px-3.5 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"
+                          className="w-full px-3.5 py-3 bg-white border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none cursor-pointer transition-all"
                           title="Pilih tarikh dari kalendar"
                         />
                       </div>
@@ -2681,56 +2689,56 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={date}
                           onChange={(e) => setDate(e.target.value)}
                           placeholder="cth: Khamis, 19 November 2026"
-                          className="w-full pl-10 pr-3.5 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:ring-2 focus:ring-blue-500 outline-none"
+                          className="w-full pl-10 pr-3.5 py-3 bg-white border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-[#0B3D91] placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                           required
                         />
-                        <Calendar className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Calendar className="w-4 h-4 text-[#3BA7F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
                   </div>
 
                   {/* 3. STATUS */}
-                  <div className="space-y-2">
-                    <label className="block text-[13px] font-bold text-slate-800 uppercase tracking-wide">
+                  <div className="space-y-2.5">
+                    <label className="block text-[13px] font-bold text-[#0B3D91] uppercase tracking-wide">
                       3. Status Pergerakan:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <button
                         type="button"
                         onClick={() => setStatus("Akan Datang")}
-                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                           status === "Akan Datang"
-                            ? "bg-amber-50 border-amber-500 text-amber-800 ring-2 ring-amber-500/20"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            ? "bg-[#E8F6FF] border-[#0B3D91] text-[#0B3D91] ring-2 ring-[#7FE7D6]/60 shadow-2xs"
+                            : "bg-white border-[#3BA7F2]/25 text-slate-700 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                         }`}
                       >
-                        <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                        <Clock className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                         <span>Akan Datang ⏳</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setStatus("Sedang Bergerak")}
-                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                           status === "Sedang Bergerak"
-                            ? "bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-500/20"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            ? "bg-[#E8F6FF] border-[#0B3D91] text-[#0B3D91] ring-2 ring-[#7FE7D6]/60 shadow-2xs"
+                            : "bg-white border-[#3BA7F2]/25 text-slate-700 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                         }`}
                       >
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#3BA7F2] animate-ping shrink-0" />
                         <span>Sedang Bergerak 🚗</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setStatus("Selesai")}
-                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                        className={`py-3 px-3 rounded-xl text-sm font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                           status === "Selesai"
-                            ? "bg-slate-200 border-slate-500 text-slate-900"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            ? "bg-[#E8F6FF] border-[#0B3D91] text-[#0B3D91] ring-2 ring-[#7FE7D6]/60 shadow-2xs"
+                            : "bg-white border-[#3BA7F2]/25 text-slate-700 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                         }`}
                       >
-                        <CheckCircle2 className="w-4 h-4 text-slate-600 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
                         <span>Selesai ✅</span>
                       </button>
                     </div>
@@ -2743,7 +2751,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         type="button"
                         onClick={handleDelete}
                         disabled={isSubmitting}
-                        className="py-3 px-4 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-sm flex items-center gap-1.5 transition-colors border border-rose-200 cursor-pointer"
+                        className="py-3 px-4 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-sm flex items-center gap-1.5 transition-all border border-rose-200 cursor-pointer active:scale-[0.98]"
                       >
                         <Trash2 className="w-4 h-4" />
                         <span>Padam Slot</span>
@@ -2757,7 +2765,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setManageStep(2)}
-                      className="py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[15px] flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+                      className="py-3 px-5 rounded-xl bg-[#0B3D91] hover:bg-[#093278] text-white font-bold text-[15px] flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-[0.98]"
                     >
                       <span>Seterusnya: Pilih Kawasan</span>
                       <ChevronRight className="w-4 h-4" />
@@ -2767,10 +2775,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               ) : (
                 /* ================= STEP 2: KAWASAN LIPUTAN (TICK CHIPS) & SIMPAN ================= */
                 <div className="space-y-4">
-                  <div className="bg-slate-50/90 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3.5">
+                  <div className="bg-[#E8F6FF]/45 p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <label className="block text-[13px] font-bold text-slate-800 uppercase tracking-wide">
+                        <label className="block text-[13px] font-bold text-[#0B3D91] uppercase tracking-wide">
                           4. Pilih / Tick Kawasan Liputan:
                         </label>
                         <span className="text-[13px] text-slate-600">
@@ -2784,7 +2792,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedAreas([...allKnownCoverageAreas])}
-                          className="px-3 py-1.5 bg-white hover:bg-blue-50 border border-slate-200 text-blue-700 rounded-xl text-[13px] font-bold transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] rounded-xl text-[13px] font-bold transition-all cursor-pointer active:scale-[0.98]"
                         >
                           Pilih Semua
                         </button>
@@ -2792,7 +2800,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedAreas([])}
-                            className="px-3 py-1.5 bg-white hover:bg-rose-50 border border-slate-200 text-rose-700 rounded-xl text-[13px] font-bold transition-colors cursor-pointer"
+                            className="px-3 py-1.5 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[13px] font-bold transition-all cursor-pointer active:scale-[0.98]"
                           >
                             Padam Pilihan
                           </button>
@@ -2802,13 +2810,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
                     {/* Optional quick filter over tick list */}
                     <div className="relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-[#3BA7F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={areaFilterQuery}
                         onChange={(e) => setAreaFilterQuery(e.target.value)}
                         placeholder="Tapis kawasan dengan pantas (pilihan)..."
-                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder:text-[13px] focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#3BA7F2]/30 rounded-xl text-sm font-medium text-slate-800 placeholder:text-[13px] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                       />
                     </div>
 
@@ -2821,21 +2829,23 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             key={area}
                             type="button"
                             onClick={() => toggleAreaOption(area)}
-                            className={`w-full px-3.5 py-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                            className={`w-full px-3.5 py-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] ${
                               isTicked
-                                ? "bg-blue-50/90 border-blue-500 ring-1 ring-blue-500/20 shadow-xs"
-                                : "bg-white border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
+                                ? "bg-[#E8F6FF] border-[#0B3D91] ring-1 ring-[#0B3D91]/20 shadow-xs"
+                                : "bg-white border-[#3BA7F2]/20 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                             }`}
                           >
-                            <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 whitespace-normal break-words leading-snug">
+                            <span className={`min-w-0 flex-1 text-sm font-bold whitespace-normal break-words leading-snug ${
+                              isTicked ? "text-[#0B3D91]" : "text-slate-800"
+                            }`}>
                               {area}
                             </span>
 
                             <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                                 isTicked
-                                  ? "bg-blue-600 text-white"
-                                  : "border border-slate-300 bg-white"
+                                  ? "bg-[#0B3D91] text-[#7FE7D6]"
+                                  : "border border-[#3BA7F2]/40 bg-white"
                               }`}
                             >
                               {isTicked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -2851,27 +2861,27 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     </div>
 
                     {/* Ruang Tambahan (Boleh Dilipat/Buka): Tambah Kawasan Baru */}
-                    <div className="bg-white rounded-2xl border border-blue-200 overflow-hidden">
+                    <div className="bg-white rounded-2xl border border-[#3BA7F2]/30 overflow-hidden">
                       <button
                         id="toggle-add-custom-area-btn"
                         type="button"
                         onClick={() => setIsAddCustomAreaOpen((prev) => !prev)}
                         aria-expanded={isAddCustomAreaOpen}
-                        className="w-full min-h-[46px] px-4 py-2.5 bg-white hover:bg-blue-50/70 flex items-center justify-between gap-2 text-blue-800 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                        className="w-full min-h-[46px] px-4 py-2.5 bg-white hover:bg-[#E8F6FF]/60 flex items-center justify-between gap-2 text-[#0B3D91] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                          <MapPin className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                           <span>+ Tambah Kawasan Baru</span>
                         </span>
                         <ChevronDown
-                          className={`w-4 h-4 text-blue-600 shrink-0 transition-transform ${
+                          className={`w-4 h-4 text-[#3BA7F2] shrink-0 transition-transform ${
                             isAddCustomAreaOpen ? "rotate-180" : ""
                           }`}
                         />
                       </button>
 
                       {isAddCustomAreaOpen && (
-                        <div className="px-4 pb-4 pt-3 border-t border-blue-100 space-y-3">
+                        <div className="px-4 pb-4 pt-3 border-t border-[#3BA7F2]/20 space-y-3">
                           <div>
                             <label
                               htmlFor="new-coverage-area-name"
@@ -2895,12 +2905,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                 }
                               }}
                               placeholder="Taip nama kawasan baru (cth: Rawang, Selangor)..."
-                              className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-blue-600 rounded-xl text-sm font-medium text-slate-900 placeholder:text-[13px] focus:ring-2 focus:ring-blue-500/20 outline-none"
+                              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#E8F6FF]/40 focus:bg-white border border-[#3BA7F2]/30 focus:border-[#3BA7F2] rounded-xl text-sm font-medium text-slate-900 placeholder:text-[13px] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                             />
                           </div>
 
                           <div>
-                            <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                            <span className="block text-xs font-bold text-[#0B3D91] mb-1.5">
                               Team In-Charge (Pilih satu atau lebih):
                             </span>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2909,17 +2919,17 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                 return (
                                   <label
                                     key={`new-area-team-${member}`}
-                                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all select-none ${
+                                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all select-none active:scale-[0.98] ${
                                       checked
-                                        ? "bg-blue-50 border-blue-500 text-blue-900 shadow-2xs"
-                                        : "bg-white border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
+                                        ? "bg-[#E8F6FF] border-[#0B3D91] text-[#0B3D91] shadow-2xs"
+                                        : "bg-white border-[#3BA7F2]/25 text-slate-700 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                                     }`}
                                   >
                                     <input
                                       type="checkbox"
                                       checked={checked}
                                       onChange={() => toggleNewAreaTeam(member)}
-                                      className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                                      className="w-4 h-4 rounded border-[#3BA7F2]/40 text-[#0B3D91] accent-[#0B3D91] focus:ring-[#3BA7F2] cursor-pointer shrink-0"
                                     />
                                     <span>{member}</span>
                                   </label>
@@ -2941,9 +2951,9 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           {newAreaSuccess && (
                             <div
                               role="status"
-                              className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold flex items-center gap-2"
+                              className="p-2.5 rounded-xl bg-[#E8F6FF] border border-[#7FE7D6] text-[#0B3D91] text-xs font-semibold flex items-center gap-2"
                             >
-                              <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
                               <span>{newAreaSuccess}</span>
                             </div>
                           )}
@@ -2952,7 +2962,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             id="add-new-coverage-area-btn"
                             type="button"
                             onClick={handleAddCustomArea}
-                            className="w-full min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                            className="w-full min-h-[44px] px-4 py-2.5 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
                           >
                             <Plus className="w-4 h-4 shrink-0" />
                             <span>Tambah Kawasan &amp; Sertakan Dalam Jadual</span>
@@ -2963,30 +2973,30 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
                     {/* Selected Summary Box */}
                     {selectedAreas.length > 0 && (
-                      <div className="p-3 bg-white rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed">
-                        <span className="font-bold text-slate-900">Kawasan Dipilih: </span>
+                      <div className="p-3 bg-white rounded-xl border border-[#3BA7F2]/25 text-sm text-slate-700 leading-relaxed">
+                        <span className="font-bold text-[#0B3D91]">Kawasan Dipilih: </span>
                         <span>{locations}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Push Notification Toggle */}
-                  <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-2.5 shadow-inner">
+                  <div className="p-4 bg-[#0B3D91] text-white rounded-2xl space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <label className="flex items-center gap-2.5 cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={sendPushNotification}
                           onChange={(e) => setSendPushNotification(e.target.checked)}
-                          className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 accent-blue-600"
+                          className="w-4 h-4 text-[#3BA7F2] rounded focus:ring-[#7FE7D6] accent-[#3BA7F2]"
                         />
                         <span className="text-sm font-bold text-white flex items-center gap-1.5">
-                          <Bell className="w-4 h-4 text-amber-400 shrink-0" />
+                          <Bell className="w-4 h-4 text-[#7FE7D6] shrink-0" />
                           <span>Hantar Notifikasi Push Ke Telefon Pelanggan</span>
                         </span>
                       </label>
                       <span
-                        className="text-[13px] text-blue-300 font-bold"
+                        className="text-[13px] text-[#7FE7D6] font-bold"
                         title="Jumlah semua pelanggan aktif yang melanggan notifikasi umum (semua kawasan)"
                       >
                         {subscriberCount} Melanggan
@@ -2994,13 +3004,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     </div>
 
                     {sendPushNotification && (
-                      <div className="p-3 bg-white/10 rounded-xl border border-white/15 text-[13px] text-white/95 leading-relaxed space-y-1">
+                      <div className="p-3 bg-white/10 rounded-xl border border-white/20 text-[13px] text-white/95 leading-relaxed space-y-1">
                         <div>
                           <strong>FrozenBergerak 📍 Jadual Pergerakan:</strong>{" "}
                           {teamName ? `${teamName}: ` : ""}Pergerakan di{" "}
                           {locations || "Kawasan Perkhidmatan"} ({date || "Hari Ini"}).
                         </div>
-                        <div className="text-xs text-blue-200/90">
+                        <div className="text-xs text-[#E8F6FF]/85">
                           Dihantar kepada semua {subscriberCount} pelanggan aktif (umum, semua kawasan).
                         </div>
                       </div>
@@ -3016,8 +3026,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   )}
 
                   {submitSuccess && (
-                    <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 flex items-center gap-2 font-bold">
-                      <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                    <div className="p-3.5 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] flex items-center gap-2 font-bold">
+                      <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#0B3D91]" />
                       <span>{submitSuccess}</span>
                     </div>
                   )}
@@ -3028,7 +3038,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setManageStep(1)}
-                        className="py-3 px-4 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        className="py-3 px-4 rounded-xl border border-[#3BA7F2]/30 bg-white text-[#0B3D91] font-bold text-sm hover:bg-[#E8F6FF] transition-all flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
                       >
                         <ChevronLeft className="w-4 h-4" />
                         <span>Langkah 1</span>
@@ -3039,7 +3049,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           type="button"
                           onClick={handleDelete}
                           disabled={isSubmitting}
-                          className="py-3 px-4 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-sm flex items-center gap-1.5 transition-colors border border-rose-200 cursor-pointer"
+                          className="py-3 px-4 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-sm flex items-center gap-1.5 transition-all border border-rose-200 cursor-pointer active:scale-[0.98]"
                         >
                           <Trash2 className="w-4 h-4" />
                           <span>Padam</span>
@@ -3050,7 +3060,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="flex-1 min-w-[200px] py-3.5 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all disabled:opacity-50 cursor-pointer"
+                      className="flex-1 min-w-[200px] py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] hover:opacity-95 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                     >
                       {isSubmitting ? (
                         <span>Sedang Menyimpan &amp; Menghantar...</span>
@@ -3072,20 +3082,20 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                TAB 2: TEAM ACCESS APPROVALS MANAGEMENT (ADMIN ONLY)
                ========================================================================= */
             <div className="space-y-4 py-1">
-              <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-amber-50 border border-blue-200/80 p-4 rounded-2xl space-y-2">
+              <div className="bg-[#E8F6FF] border border-[#3BA7F2]/30 p-4 rounded-2xl space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="font-bold flex items-center gap-2 text-blue-950 text-base">
-                    <UserCheck className="w-5 h-5 text-blue-600" />
+                  <div className="font-bold flex items-center gap-2 text-[#0B3D91] text-base">
+                    <UserCheck className="w-5 h-5 text-[#3BA7F2]" />
                     <span>Kelulusan Team</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => loadApprovals()}
                     disabled={isLoadingApprovals}
-                    className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <RefreshCw
-                      className={`w-3.5 h-3.5 ${isLoadingApprovals ? "animate-spin text-blue-600" : ""}`}
+                      className={`w-3.5 h-3.5 text-[#3BA7F2] ${isLoadingApprovals ? "animate-spin" : ""}`}
                     />
                     <span>Muat Semula</span>
                   </button>
@@ -3099,15 +3109,15 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
               {/* Status Summary Counters */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-center">
-                  <span className="block text-[13px] font-bold text-amber-800">Pending</span>
-                  <span className="text-xl font-black text-amber-900">
+                <div className="p-3 bg-[#E8F6FF]/80 border border-[#3BA7F2]/30 rounded-xl text-center">
+                  <span className="block text-[13px] font-bold text-[#0B3D91]">Pending</span>
+                  <span className="text-xl font-black text-[#0B3D91]">
                     {teamApprovals.filter((a) => a.status === "pending").length}
                   </span>
                 </div>
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
-                  <span className="block text-[13px] font-bold text-emerald-800">Approved</span>
-                  <span className="text-xl font-black text-emerald-900">
+                <div className="p-3 bg-[#E8F6FF]/50 border border-[#7FE7D6] rounded-xl text-center">
+                  <span className="block text-[13px] font-bold text-[#0B3D91]">Approved</span>
+                  <span className="text-xl font-black text-[#0B3D91]">
                     {teamApprovals.filter((a) => a.status === "approved").length}
                   </span>
                 </div>
@@ -3120,11 +3130,11 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               {/* Email Notification Test */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between flex-wrap gap-2.5 text-sm">
+              <div className="p-3.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/25 rounded-xl flex items-center justify-between flex-wrap gap-2.5 text-sm">
                 <div className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Mail className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                   <div>
-                    <span className="font-bold text-slate-800 block">Notifikasi Emel Admin</span>
+                    <span className="font-bold text-[#0B3D91] block">Notifikasi Emel Admin</span>
                     <span className="text-[13px] text-slate-500 font-mono">
                       maktabahumrr@gmail.com
                     </span>
@@ -3134,7 +3144,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   type="button"
                   onClick={handleTestEmailNotification}
                   disabled={isTestingEmail}
-                  className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[13px] flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="px-3.5 py-2 bg-[#0B3D91] hover:bg-[#093278] text-white rounded-xl font-bold text-[13px] flex items-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs active:scale-[0.98]"
                 >
                   <Send className={`w-3.5 h-3.5 ${isTestingEmail ? "animate-pulse" : ""}`} />
                   <span>{isTestingEmail ? "Menghantar Ujian..." : "Uji Emel & Push"}</span>
@@ -3145,7 +3155,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                 <div
                   className={`p-3.5 rounded-xl text-sm font-semibold flex items-center gap-2 ${
                     emailTestResult.startsWith("✅")
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      ? "bg-[#E8F6FF] text-[#0B3D91] border border-[#7FE7D6]"
                       : "bg-rose-50 text-rose-800 border border-rose-200"
                   }`}
                 >
@@ -3161,8 +3171,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               )}
 
               {approvalsSuccessMsg && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800 font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="p-3.5 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
                   <span>{approvalsSuccessMsg}</span>
                 </div>
               )}
@@ -3201,9 +3211,9 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           key={item.email + (item.id || "")}
                           className={`p-4 rounded-2xl border transition-all ${
                             item.status === "pending"
-                              ? "bg-amber-50/60 border-amber-300 ring-1 ring-amber-300/50"
+                              ? "bg-[#E8F6FF]/75 border-[#3BA7F2]/50 ring-1 ring-[#3BA7F2]/25"
                               : item.status === "approved"
-                              ? "bg-white border-slate-200"
+                              ? "bg-white border-[#3BA7F2]/25"
                               : "bg-rose-50/40 border-rose-200"
                           }`}
                         >
@@ -3211,7 +3221,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             <div className="space-y-1 min-w-[200px]">
                               <div className="flex items-center gap-2 flex-wrap">
                                 {item.id && (
-                                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-xs font-bold">
+                                  <span className="px-2 py-0.5 rounded-lg bg-[#E8F6FF] text-[#0B3D91] font-mono text-xs font-bold">
                                     {item.id}
                                   </span>
                                 )}
@@ -3221,9 +3231,9 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                 <span
                                   className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase ${
                                     item.status === "approved"
-                                      ? "bg-emerald-100 text-emerald-800"
+                                      ? "bg-[#7FE7D6]/40 text-[#0B3D91]"
                                       : item.status === "pending"
-                                      ? "bg-amber-200 text-amber-900 animate-pulse"
+                                      ? "bg-[#0B3D91] text-[#7FE7D6] animate-pulse"
                                       : "bg-rose-100 text-rose-800"
                                   }`}
                                 >
@@ -3234,7 +3244,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                     : "❌ Rejected"}
                                 </span>
                               </div>
-                              <div className="text-sm text-blue-700 font-medium break-all">
+                              <div className="text-sm text-[#0B3D91] font-medium break-all">
                                 {item.email}
                               </div>
                               <div className="text-[13px] text-slate-500">
@@ -3249,7 +3259,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                   type="button"
                                   disabled={isRowUpdating}
                                   onClick={() => handleApproveTeamMember(item, "approved")}
-                                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
+                                  className="px-3.5 py-2 bg-[#0B3D91] hover:bg-[#093278] text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50 active:scale-[0.98]"
                                   title="Tukar status kepada Approved"
                                 >
                                   <Check className="w-4 h-4" />
@@ -3262,7 +3272,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                   type="button"
                                   disabled={isRowUpdating}
                                   onClick={() => handleApproveTeamMember(item, "rejected")}
-                                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                  className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
                                   title="Tukar status kepada Rejected"
                                 >
                                   <UserX className="w-4 h-4" />
@@ -3273,7 +3283,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleAdminResetPassword(item.email)}
-                                className="p-2 text-amber-700 hover:bg-amber-100 rounded-xl transition-colors border border-amber-200 cursor-pointer"
+                                className="p-2 text-[#0B3D91] bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 rounded-xl transition-all border border-[#3BA7F2]/30 cursor-pointer active:scale-[0.98]"
                                 title="Hantar email reset password"
                               >
                                 <KeyRound className="w-4 h-4" />
@@ -3292,12 +3302,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                TAB 3: ROLES & ACCESS CONTROL CONFIGURATION (ADMIN ONLY)
                ========================================================================= */
             <div className="space-y-5 py-1">
-              <div className="bg-amber-50/80 border border-amber-200 p-4 rounded-2xl text-sm text-amber-900 space-y-1.5">
-                <div className="font-bold flex items-center gap-2 text-amber-950 text-base">
-                  <ShieldCheck className="w-5 h-5 text-amber-600" />
+              <div className="bg-[#E8F6FF] border border-[#3BA7F2]/30 p-4 rounded-2xl text-sm text-[#0B3D91] space-y-1.5">
+                <div className="font-bold flex items-center gap-2 text-[#0B3D91] text-base">
+                  <ShieldCheck className="w-5 h-5 text-[#3BA7F2]" />
                   <span>Kawalan Akses Pengguna ADMIN &amp; TEAM</span>
                 </div>
-                <p className="text-[13px] leading-relaxed text-amber-900">
+                <p className="text-[13px] leading-relaxed text-slate-700">
                   Setiap ahli pasukan yang diluluskan (<strong>Approved</strong>) di tab{" "}
                   <strong>Kelulusan Team</strong> akan dimasukkan secara automatik ke dalam senarai{" "}
                   <strong>Akaun TEAM</strong> di bawah supaya mereka terus boleh mengemas kini
@@ -3307,9 +3317,9 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
 
               {/* Admin Emails Section */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-sm font-bold text-slate-800">
+                <div className="flex items-center justify-between text-sm font-bold text-[#0B3D91]">
                   <span>Akaun ADMIN (Kuasa Penuh):</span>
-                  <span className="text-[13px] text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full font-bold">
+                  <span className="text-[13px] text-[#0B3D91] bg-[#E8F6FF] border border-[#3BA7F2]/30 px-2.5 py-0.5 rounded-full font-bold">
                     {adminEmailsList.length} Akaun
                   </span>
                 </div>
@@ -3320,12 +3330,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newAdminEmail}
                     onChange={(e) => setNewAdminEmail(e.target.value)}
                     placeholder="tambah.admin@gmail.com"
-                    className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                   />
                   <button
                     type="button"
                     onClick={handleAddAdminEmail}
-                    className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 bg-[#0B3D91] text-white rounded-xl text-sm font-bold hover:bg-[#093278] transition-all cursor-pointer active:scale-[0.98]"
                   >
                     Tambah
                   </button>
@@ -3337,12 +3347,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     return (
                       <div
                         key={em}
-                        className="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm gap-2"
+                        className="flex items-center justify-between px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/20 rounded-xl text-sm gap-2"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-semibold text-slate-800 truncate">{em}</span>
                           {isPrimary && (
-                            <span className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded font-bold shrink-0">
+                            <span className="px-2 py-0.5 text-xs bg-[#0B3D91] text-[#7FE7D6] rounded-full font-bold shrink-0">
                               Utama
                             </span>
                           )}
@@ -3351,10 +3361,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleAdminResetPassword(em)}
-                            className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                            className="px-2.5 py-1.5 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/30 rounded-xl text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             title="Reset password akaun ini"
                           >
-                            <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                            <KeyRound className="w-3.5 h-3.5 text-[#3BA7F2]" />
                             <span>Reset</span>
                           </button>
                           {!isPrimary && (
@@ -3380,10 +3390,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               {/* Team Emails Section */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between text-sm font-bold text-slate-800">
+              <div className="space-y-2.5 pt-2 border-t border-[#3BA7F2]/20">
+                <div className="flex items-center justify-between text-sm font-bold text-[#0B3D91]">
                   <span>Akaun TEAM (Tambah / Edit / Padam Jadual):</span>
-                  <span className="text-[13px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-bold">
+                  <span className="text-[13px] text-[#0B3D91] bg-[#E8F6FF] border border-[#7FE7D6] px-2.5 py-0.5 rounded-full font-bold">
                     {teamEmailsList.length} Akaun
                   </span>
                 </div>
@@ -3394,12 +3404,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newTeamEmail}
                     onChange={(e) => setNewTeamEmail(e.target.value)}
                     placeholder="ahli.pasukan@gmail.com"
-                    className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex-1 px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                   />
                   <button
                     type="button"
                     onClick={handleAddTeamEmail}
-                    className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 bg-[#3BA7F2] text-white rounded-xl text-sm font-bold hover:bg-[#0B3D91] transition-all cursor-pointer active:scale-[0.98]"
                   >
                     Tambah
                   </button>
@@ -3409,17 +3419,17 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   {teamEmailsList.map((em) => (
                     <div
                       key={em}
-                      className="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm gap-2"
+                      className="flex items-center justify-between px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/20 rounded-xl text-sm gap-2"
                     >
                       <span className="font-semibold text-slate-800 truncate">{em}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleAdminResetPassword(em)}
-                          className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          className="px-2.5 py-1.5 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/30 rounded-xl text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                           title="Reset password akaun ini"
                         >
-                          <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                          <KeyRound className="w-3.5 h-3.5 text-[#3BA7F2]" />
                           <span>Reset</span>
                         </button>
                         <button
@@ -3442,8 +3452,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               {rolesSuccess && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 flex items-center gap-2 font-bold">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                <div className="p-3.5 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] flex items-center gap-2 font-bold">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#0B3D91]" />
                   <span>{rolesSuccess}</span>
                 </div>
               )}
@@ -3453,7 +3463,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                   type="button"
                   onClick={handleSaveRoles}
                   disabled={rolesSaving}
-                  className="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+                  className="py-3 px-5 bg-[#0B3D91] hover:bg-[#093278] text-white rounded-xl text-sm font-bold shadow-sm transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                 >
                   {rolesSaving ? "Menyimpan..." : "Simpan Senarai Kebenaran"}
                 </button>
@@ -3464,14 +3474,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                TAB 4: CHANGE PASSWORD
                ========================================================================= */
             <form onSubmit={handleChangePassword} className="space-y-4 py-1">
-              <div className="p-4 bg-gradient-to-br from-slate-50 to-blue-50/40 border border-slate-200 rounded-2xl space-y-2">
-                <div className="flex items-center gap-2 text-slate-800 font-bold text-base">
-                  <Key className="w-4 h-4 text-blue-600" />
+              <div className="p-4 bg-[#E8F6FF]/70 border border-[#3BA7F2]/25 rounded-2xl space-y-2">
+                <div className="flex items-center gap-2 text-[#0B3D91] font-bold text-base">
+                  <Key className="w-4 h-4 text-[#3BA7F2]" />
                   <span>Tukar Kata Laluan Akaun Anda</span>
                 </div>
                 <p className="text-sm text-slate-700">
                   Akaun Semasa:{" "}
-                  <strong className="text-blue-900 font-mono">{currentUser?.email}</strong> (
+                  <strong className="text-[#0B3D91] font-mono">{currentUser?.email}</strong> (
                   {currentUser?.role.toUpperCase()})
                 </p>
                 <p className="text-[13px] text-slate-500 leading-relaxed">
@@ -3481,7 +3491,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-700">
+                <label className="block text-[13px] font-bold text-[#0B3D91]">
                   Kata Laluan Semasa (jika perlu):
                 </label>
                 <div className="relative">
@@ -3490,12 +3500,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={currentPasswordInput}
                     onChange={(e) => setCurrentPasswordInput(e.target.value)}
                     placeholder="Masukkan kata laluan semasa..."
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none pr-11"
+                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91]"
                   >
                     {showCurrentPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -3507,7 +3517,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-700">
+                <label className="block text-[13px] font-bold text-[#0B3D91]">
                   Kata Laluan Baharu (minimum 6 aksara):
                 </label>
                 <div className="relative">
@@ -3516,13 +3526,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
                     placeholder="Masukkan kata laluan baharu..."
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none pr-11"
+                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91]"
                   >
                     {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -3530,7 +3540,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-700">
+                <label className="block text-[13px] font-bold text-[#0B3D91]">
                   Sahkan Kata Laluan Baharu:
                 </label>
                 <div className="relative">
@@ -3539,13 +3549,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={confirmNewPasswordInput}
                     onChange={(e) => setConfirmNewPasswordInput(e.target.value)}
                     placeholder="Ulang semula kata laluan baharu..."
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none pr-11"
+                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91]"
                   >
                     {showConfirmNewPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -3564,8 +3574,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               )}
 
               {changePasswordSuccess && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 flex items-center gap-2 font-bold">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                <div className="p-3.5 bg-[#E8F6FF] border border-[#7FE7D6] rounded-xl text-sm text-[#0B3D91] flex items-center gap-2 font-bold">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#0B3D91]" />
                   <span>{changePasswordSuccess}</span>
                 </div>
               )}
@@ -3574,7 +3584,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                 <button
                   type="submit"
                   disabled={isChangingPassword}
-                  className="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                  className="py-3 px-5 bg-[#0B3D91] hover:bg-[#093278] text-white rounded-xl text-sm font-bold shadow-sm transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Key className="w-4 h-4" />
                   <span>{isChangingPassword ? "Menyimpan..." : "Simpan Kata Laluan Baharu"}</span>
