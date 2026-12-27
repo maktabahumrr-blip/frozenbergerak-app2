@@ -148,10 +148,18 @@ export async function getFirebaseMessaging(): Promise<Messaging | null> {
   return messagingPromise;
 }
 
-export async function requestFcmToken(
+export interface FcmTokenResult {
+  token: string | null;
+  errorReason: string | null;
+  messagingSupported: boolean;
+  vapidConfigured: boolean;
+  swRegistered: boolean;
+}
+
+export async function requestFcmTokenWithDiagnostics(
   serviceWorkerRegistration?: ServiceWorkerRegistration | null,
   vapidKeyOverride?: string | null
-): Promise<string | null> {
+): Promise<FcmTokenResult> {
   const previousToken = (() => {
     try {
       return localStorage.getItem("fb_fcm_token");
@@ -160,23 +168,47 @@ export async function requestFcmToken(
     }
   })();
 
-  try {
-    const messaging = await getFirebaseMessaging();
-    if (!messaging) return null;
+  const envVapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || "";
+  const resolvedVapidKey = (vapidKeyOverride || envVapidKey || "").trim();
+  const vapidConfigured = Boolean(resolvedVapidKey);
 
-    const envVapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || "";
-    const resolvedVapidKey = (vapidKeyOverride || envVapidKey || "").trim();
+  try {
+    const supported = await isFcmSupported().catch(() => false);
+    if (!supported) {
+      return {
+        token: null,
+        errorReason: "Pelayar ini tidak menyokong Firebase Cloud Messaging (FCM).",
+        messagingSupported: false,
+        vapidConfigured,
+        swRegistered: false
+      };
+    }
+
+    const messaging = await getFirebaseMessaging();
+    if (!messaging) {
+      return {
+        token: null,
+        errorReason: "Servis FCM gagal dimulakan pada pelayar ini.",
+        messagingSupported: false,
+        vapidConfigured,
+        swRegistered: false
+      };
+    }
 
     let swReg = serviceWorkerRegistration || undefined;
     if (!swReg && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
       swReg = await navigator.serviceWorker
-        .register("/firebase-messaging-sw.js", { scope: "/firebase-cloud-messaging-push-scope" })
+        .register("/firebase-messaging-sw.js", {
+          scope: "/firebase-cloud-messaging-push-scope",
+          updateViaCache: "none"
+        })
         .catch(() => navigator.serviceWorker.getRegistration().catch(() => undefined));
       if (swReg && typeof swReg.update === "function") {
         swReg.update().catch(() => {});
       }
     }
 
+    const swRegistered = Boolean(swReg);
     const tokenOptions: any = {};
     if (resolvedVapidKey) tokenOptions.vapidKey = resolvedVapidKey;
     if (swReg) tokenOptions.serviceWorkerRegistration = swReg;
@@ -190,9 +222,24 @@ export async function requestFcmToken(
         localStorage.setItem("fb_fcm_token", token);
       } catch {}
       await saveFcmTokenToFirestore(token);
-      return token;
+      return {
+        token,
+        errorReason: null,
+        messagingSupported: true,
+        vapidConfigured,
+        swRegistered
+      };
     }
-    return null;
+
+    return {
+      token: null,
+      errorReason: vapidConfigured
+        ? "Token FCM tidak dipulangkan oleh pelayar."
+        : "Kunci VITE_FIREBASE_VAPID_KEY belum dikonfigurasi.",
+      messagingSupported: true,
+      vapidConfigured,
+      swRegistered
+    };
   } catch (err: any) {
     const errMsg = String(err?.message || err || "");
     if (
@@ -205,8 +252,22 @@ export async function requestFcmToken(
       } catch {}
     }
     console.warn("[FCM] Token generation note:", errMsg);
-    return null;
+    return {
+      token: null,
+      errorReason: errMsg || "Gagal mendapatkan token FCM.",
+      messagingSupported: true,
+      vapidConfigured,
+      swRegistered: Boolean(serviceWorkerRegistration)
+    };
   }
+}
+
+export async function requestFcmToken(
+  serviceWorkerRegistration?: ServiceWorkerRegistration | null,
+  vapidKeyOverride?: string | null
+): Promise<string | null> {
+  const result = await requestFcmTokenWithDiagnostics(serviceWorkerRegistration, vapidKeyOverride);
+  return result.token;
 }
 
 export async function revokeFcmToken(): Promise<void> {

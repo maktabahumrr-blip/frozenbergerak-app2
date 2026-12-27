@@ -43,5 +43,32 @@
     "tarikh": "18/11/2026 22:13",
     "requestedAt": "18/11/2026 22:13",
     "status": "approved"
+  },
+  "nuramirahnem@yahoo.com": {
+    "id": "AKS-06",
+    "email": "nuramirahnem@yahoo.com",
+    "nama": "amirah",
+    "name": "amirah",
+    "tarikh": "29/11/2026 07:14",
+    "requestedAt": "29/11/2026 07:14",
+    "status": "approved"
+  },
+  "sitifarhana1307@gmail.com": {
+    "id": "AKS-07",
+    "email": "sitifarhana1307@gmail.com",
+    "nama": "Farhana",
+    "name": "Farhana",
+    "tarikh": "29/11/2026 22:15",
+    "requestedAt": "29/11/2026 22:15",
+    "status": "approved"
+  },
+  "amiragminie@gmail.com": {
+    "id": "AKS-08",
+    "email": "amiragminie@gmail.com",
+    "nama": "Baiti",
+    "name": "Baiti",
+    "tarikh": "29/11/2026 23:42",
+    "requestedAt": "29/11/2026 23:42",
+    "status": "approved"
   }
 }

@@ -178,10 +178,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
           )}
 
-          {/* Main Active Image */}
+          {/* Main Active Image (Nisbah 4:3) */}
           <div 
             onClick={() => setIsLightboxOpen(true)}
-            className="group/img relative flex-1 w-full rounded-2xl overflow-hidden bg-slate-200/60 min-h-[180px] sm:min-h-[220px] shadow-inner cursor-zoom-in"
+            className="group/img relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200/60 shadow-inner cursor-zoom-in shrink-0"
             title="Klik untuk lihat gambar saiz penuh"
           >
             <img
@@ -193,7 +193,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               onError={(e) => {
                 handleOptimizedImageError(e.currentTarget, product.category, product.name, "medium");
               }}
-              className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-300 animate-fadeIn"
+              className="w-full h-full object-cover object-center group-hover/img:scale-105 transition-transform duration-300 animate-fadeIn"
             />
 
             {/* Click to Zoom Hover Badge */}

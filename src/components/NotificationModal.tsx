@@ -1,13 +1,42 @@
 import React, { useState, useEffect } from "react";
-import { X, Bell, BellRing, BellOff, CheckCircle2, AlertCircle, Send, Smartphone, ShieldCheck, Sparkles } from "lucide-react";
-import { 
-  isPushNotificationSupported, 
-  getNotificationPermission, 
-  getExistingPushSubscription, 
-  subscribeUserToPush, 
+import {
+  X,
+  Bell,
+  BellRing,
+  BellOff,
+  CheckCircle2,
+  AlertCircle,
+  Send,
+  Smartphone,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+  ChevronDown,
+  ChevronUp,
+  Wifi,
+  WifiOff,
+  Share,
+  Settings,
+  RefreshCw
+} from "lucide-react";
+import {
+  isPushNotificationSupported,
+  getNotificationPermission,
+  getExistingPushSubscription,
+  subscribeUserToPush,
   unsubscribeUserFromPush,
-  sendTestPushNotification 
+  sendTestPushNotification,
+  getPushDiagnostics,
+  PushDiagnostics
 } from "../utils/pushNotifications";
+import {
+  getNotiSolatEnabled,
+  setNotiSolatEnabled,
+  getNotiSolatStatusSummary,
+  syncNotiSolatData,
+  triggerTestPrayerNotification,
+  NotiSolatStatusSummary
+} from "../utils/notiSolat";
 
 interface NotificationModalProps {
   isOpen: boolean;
@@ -22,19 +51,35 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const [solatTesting, setSolatTesting] = useState<boolean>(false);
+  const [solatSyncing, setSolatSyncing] = useState<boolean>(false);
+  const [notiSolatEnabled, setNotiSolatEnabledState] = useState<boolean>(() => getNotiSolatEnabled());
+  const [solatSummary, setSolatSummary] = useState<NotiSolatStatusSummary>(() => getNotiSolatStatusSummary());
+  const [diagnostics, setDiagnostics] = useState<PushDiagnostics | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" | "info" } | null>(null);
+
+  const refreshState = async () => {
+    const supported = isPushNotificationSupported();
+    setIsSupported(supported);
+    setPermission(getNotificationPermission());
+    setNotiSolatEnabledState(getNotiSolatEnabled());
+    setSolatSummary(getNotiSolatStatusSummary());
+
+    if (supported) {
+      getExistingPushSubscription().then((sub) => {
+        setIsSubscribed(Boolean(sub));
+      });
+    }
+    getPushDiagnostics()
+      .then((diag) => setDiagnostics(diag))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (isOpen) {
-      const supported = isPushNotificationSupported();
-      setIsSupported(supported);
-      setPermission(getNotificationPermission());
-
-      if (supported) {
-        getExistingPushSubscription().then((sub) => {
-          setIsSubscribed(Boolean(sub));
-        });
-      }
+      refreshState();
+      setShowDiagnostics(false);
       setMessage(null);
     }
   }, [isOpen]);
@@ -68,6 +113,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
       });
     } finally {
       setLoading(false);
+      getPushDiagnostics().then(setDiagnostics).catch(() => {});
     }
   };
 
@@ -89,6 +135,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
       });
     } finally {
       setLoading(false);
+      getPushDiagnostics().then(setDiagnostics).catch(() => {});
     }
   };
 
@@ -110,22 +157,77 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
     }
   };
 
+  const handleToggleSolat = () => {
+    const next = !notiSolatEnabled;
+    setNotiSolatEnabled(next);
+    setNotiSolatEnabledState(next);
+    setSolatSummary(getNotiSolatStatusSummary());
+    setMessage({
+      text: next
+        ? "Notifikasi promosi berkala (sokongan offline) diaktifkan."
+        : "Notifikasi promosi berkala dimatikan.",
+      type: "info"
+    });
+  };
+
+  const handleSyncSolat = async () => {
+    setSolatSyncing(true);
+    try {
+      await syncNotiSolatData(true);
+      setSolatSummary(getNotiSolatStatusSummary());
+      setMessage({
+        text: "Data mesej promosi NotiSolat berjaya dikemaskini dan disimpan untuk kegunaan offline.",
+        type: "success"
+      });
+    } catch {
+      setMessage({
+        text: "Menggunakan data mesej NotiSolat yang tersimpan secara offline.",
+        type: "info"
+      });
+    } finally {
+      setSolatSyncing(false);
+    }
+  };
+
+  const handleTestSolatNotification = async () => {
+    setSolatTesting(true);
+    try {
+      const res = await triggerTestPrayerNotification();
+      setPermission(getNotificationPermission());
+      setSolatSummary(getNotiSolatStatusSummary());
+      setMessage({
+        text: res.message,
+        type: res.success ? "success" : "error"
+      });
+    } catch (err: any) {
+      setMessage({
+        text: err?.message || "Gagal menguji notifikasi solat.",
+        type: "error"
+      });
+    } finally {
+      setSolatTesting(false);
+      getPushDiagnostics().then(setDiagnostics).catch(() => {});
+    }
+  };
+
+  const showIosGuide = Boolean(diagnostics?.isIOS && !diagnostics?.isStandalone);
+  const isDenied = permission === "denied";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
-        
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+      <div className="bg-white rounded-3xl w-full max-w-md max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 text-white p-6 relative">
+        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 text-white p-5 sm:p-6 relative shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+            className="absolute top-4 right-4 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-amber-300 border border-white/20">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-amber-300 border border-white/20 shrink-0">
               <BellRing className="w-6 h-6 animate-bounce" />
             </div>
             <div>
@@ -133,15 +235,47 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 <Sparkles className="w-3 h-3" />
                 FCM Web Push
               </div>
-              <h2 className="text-xl font-bold tracking-tight text-white">
-                Notifikasi Pergerakan
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                Notifikasi &amp; Promosi
               </h2>
             </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-5">
+        {/* Scrollable Content */}
+        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+          {/* iOS Safari Add to Home Screen Guide */}
+          {showIosGuide && (
+            <div className="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl text-xs text-sky-900 space-y-1.5">
+              <div className="flex items-center gap-2 font-bold text-sky-950">
+                <Share className="w-4 h-4 text-sky-600 shrink-0" />
+                <span>Panduan iPhone / iPad (iOS Safari)</span>
+              </div>
+              <p className="text-[11px] text-sky-800 leading-relaxed">
+                Untuk menerima notifikasi push pada iOS, buka halaman ini di <strong>Safari</strong>, tekan butang <strong>Share (Kongsi)</strong> di bahagian bawah, dan pilih <strong>&ldquo;Add to Home Screen&rdquo;</strong>. Buka aplikasi daripada ikon Skrin Utama untuk aktifkan notifikasi.
+              </p>
+            </div>
+          )}
+
+          {/* Permission Denied Recovery Guide */}
+          {isDenied && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-900 space-y-2">
+              <div className="flex items-center gap-2 font-bold text-rose-950">
+                <Settings className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Kebenaran Notifikasi Disekat Pelayar</span>
+              </div>
+              <ol className="list-decimal list-inside space-y-1 text-[11px] text-rose-800 leading-relaxed">
+                <li>Tekan ikon <strong>Kunci / Tetapan</strong> di sebelah alamat laman web pelayar anda.</li>
+                <li>Tukar tetapan <strong>Notifications (Notifikasi)</strong> daripada <em>Block</em> kepada <strong>Allow (Benarkan)</strong>.</li>
+                <li>Muat semula aplikasi ini dan tekan semula butang aktifkan notifikasi.</li>
+              </ol>
+              <div className="flex items-center gap-1.5 text-[11px] text-rose-700 pt-1 border-t border-rose-200/70">
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Pastikan mod senyap / <strong>Do Not Disturb</strong> telefon dimatikan supaya bunyi notifikasi kedengaran.</span>
+              </div>
+            </div>
+          )}
+
           {!isSupported ? (
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-[13px] text-amber-800 space-y-2">
               <div className="flex items-center gap-2 font-bold text-amber-900">
@@ -149,45 +283,44 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 <span>Pelayar Tidak Menyokong Web Push</span>
               </div>
               <p>
-                Pelayar ini tidak menyokong Web Push API secara natif. Sila buka aplikasi FrozenBergerak dalam Google Chrome (Android/Desktop) atau Safari (iOS 16.4+).
+                Pelayar ini tidak menyokong Web Push API secara natif. Sila buka aplikasi FrozenBergerak dalam Google Chrome (Android/Desktop) atau Safari (iOS 16.4+ selepas Add to Home Screen).
               </p>
             </div>
           ) : (
             <>
               {/* Feature Highlights */}
-              <div className="space-y-3">
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Terima pemberitahuan segera pada skrin telefon anda setiap kali pasukan <strong className="text-slate-900">FrozenBergerak</strong> mengemaskini laluan pergerakan pasukan, masa tiba, dan stok istimewa di kawasan anda.
+              <div className="space-y-2.5">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Terima pemberitahuan segera berbunyi setiap kali pasukan <strong className="text-slate-900">FrozenBergerak</strong> bergerak atau mengemaskini jadual laluan.
                 </p>
 
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-[13px] text-slate-700">
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center gap-2 text-slate-900 font-bold">
-                    <Smartphone className="w-4 h-4 text-blue-600" />
+                    <Smartphone className="w-4 h-4 text-blue-600 shrink-0" />
                     <span>Diterima Walaupun Aplikasi Ditutup</span>
                   </div>
-                  <p className="text-slate-500 text-xs pl-6">
-                    Sistem Push Notification Firebase Cloud Messaging (FCM) &amp; Web Push beroperasi terus di latar belakang.
+                  <p className="text-slate-500 text-[11px] pl-6">
+                    Operasi latar belakang melalui Firebase Cloud Messaging (FCM) dengan nada notifikasi standard.
                   </p>
-
-                  <div className="flex items-center gap-2 text-slate-900 font-bold pt-1">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>Privasi &amp; Token Selamat</span>
+                  <div className="flex items-center gap-2 text-slate-900 font-bold pt-0.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Terus Buka Halaman Jadual</span>
                   </div>
-                  <p className="text-slate-500 text-xs pl-6">
-                    Hanya notifikasi jadual pergerakan dan promosi rasmi yang dihantar tanpa sebarang spam.
+                  <p className="text-slate-500 text-[11px] pl-6">
+                    Tekan mana-mana notifikasi untuk terus dibawa ke senarai jadual terkini.
                   </p>
                 </div>
               </div>
 
               {/* Status Indicator */}
               <div className="p-3 bg-slate-100 rounded-2xl flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-600">Status Notifikasi:</span>
+                <span className="text-slate-600">Status Notifikasi Push:</span>
                 {isSubscribed ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     Aktif &amp; Berdaftar
                   </span>
-                ) : permission === "denied" ? (
+                ) : isDenied ? (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-100 text-rose-800 rounded-full font-bold">
                     <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
                     Disekat Pelayar
@@ -202,9 +335,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
               {/* Message Banner */}
               {message && (
-                <div className={`p-3.5 rounded-2xl text-xs flex items-center gap-2.5 font-medium ${
-                  message.type === "success" 
-                    ? "bg-emerald-50 border border-emerald-200 text-emerald-800" 
+                <div className={`p-3 rounded-2xl text-xs flex items-center gap-2.5 font-medium ${
+                  message.type === "success"
+                    ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
                     : message.type === "error"
                     ? "bg-rose-50 border border-rose-200 text-rose-800"
                     : "bg-blue-50 border border-blue-200 text-blue-800"
@@ -216,14 +349,14 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 </div>
               )}
 
-              {/* Action Buttons */}
-              <div className="space-y-2 pt-1">
+              {/* Push Action Buttons */}
+              <div className="space-y-2">
                 {!isSubscribed ? (
                   <button
                     type="button"
                     onClick={handleSubscribe}
                     disabled={loading}
-                    className="w-full py-3.5 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+                    className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Bell className="w-4 h-4" />
                     <span>{loading ? "Sedang Memproses..." : "Aktifkan Push Notification Sekarang"}</span>
@@ -234,29 +367,149 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                       type="button"
                       onClick={handleTestNotification}
                       disabled={loading}
-                      className="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{loading ? "Menghantar..." : "Hantar Notifikasi Ujian Ke Telefon Ini"}</span>
+                      <span>{loading ? "Menghantar..." : "Hantar Notifikasi Ujian Jadual"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleUnsubscribe}
                       disabled={loading}
-                      className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2"
+                      className="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <BellOff className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Nyahaktifkan Notifikasi</span>
+                      <span>Nyahaktifkan Notifikasi Jadual</span>
                     </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Periodic Promo Trigger Section (Uses NotiSolat sheet + offline fallback behind the scenes) */}
+              <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                        <span>Notifikasi Promosi Berkala</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/70 text-amber-900">
+                          Offline Sedia
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600">
+                        Hantar info &amp; iklan FrozenBergerak secara automatik mengikut jadual latar belakang.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleSolat}
+                    className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer shrink-0 ${
+                      notiSolatEnabled
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {notiSolatEnabled ? "Aktif" : "Mati"}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleTestSolatNotification}
+                    disabled={solatTesting}
+                    className="flex-1 py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    <span>{solatTesting ? "Menguji..." : "Uji Notifikasi Promosi"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSyncSolat}
+                    disabled={solatSyncing}
+                    title="Kemas kini variasi mesej promosi dari Google Sheet"
+                    className="py-2 px-3 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${solatSyncing ? "animate-spin" : ""}`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Subtle Collapsible Diagnostics Panel (collapsed by default) */}
+              <div className="border border-slate-200/80 rounded-2xl overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={showDiagnostics}
+                  onClick={() => setShowDiagnostics((prev) => !prev)}
+                  className="w-full px-3.5 py-2 bg-slate-50/70 hover:bg-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500 transition-colors cursor-pointer"
+                >
+                  <span>Diagnostik Notifikasi &amp; Peranti</span>
+                  {showDiagnostics ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                </button>
+
+                {showDiagnostics && diagnostics && (
+                  <div className="p-3.5 bg-white space-y-2 text-[11px] text-slate-600 border-t border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <span>Kebenaran Pelayar:</span>
+                      <span className="font-bold text-slate-900 uppercase">{diagnostics.permission}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Service Worker Utama:</span>
+                      <span className={`font-bold ${diagnostics.primarySwActive ? "text-emerald-700" : "text-amber-700"}`}>
+                        {diagnostics.primarySwActive ? "Aktif (/)" : "Belum Aktif"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Service Worker FCM:</span>
+                      <span className={`font-bold ${diagnostics.fcmSwActive ? "text-emerald-700" : "text-amber-700"}`}>
+                        {diagnostics.fcmSwActive ? "Aktif" : "Belum Didaftar"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Token FCM Peranti:</span>
+                      <span className={`font-bold ${diagnostics.hasFcmToken ? "text-emerald-700" : "text-slate-600"}`}>
+                        {diagnostics.hasFcmToken ? `Aktif (${diagnostics.fcmTokenPreview})` : "Tiada Token"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Konfigurasi VAPID / Server:</span>
+                      <span className={`font-bold ${diagnostics.vapidKeyConfigured || diagnostics.serverFcmConfigured ? "text-emerald-700" : "text-amber-700"}`}>
+                        {diagnostics.serverFcmConfigured ? "FCM Server Sedia" : diagnostics.vapidKeyConfigured ? "VAPID Sedia" : "Standard"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Sambungan Internet:</span>
+                      <span className={`inline-flex items-center gap-1 font-bold ${diagnostics.isOnline ? "text-emerald-700" : "text-amber-700"}`}>
+                        {diagnostics.isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                        {diagnostics.isOnline ? "Online" : "Offline"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Sumber NotiSolat:</span>
+                      <span className="font-bold text-slate-800">
+                        {solatSummary.variationsSource === "google_sheets"
+                          ? `Sheet Disimpan (${solatSummary.activeRowCount} baris)`
+                          : "Sandaran Tempatan (25 variasi)"}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
             </>
           )}
         </div>
-
       </div>
     </div>
   );
 };
+

@@ -64,9 +64,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       id={`product-card-${product?.id || "item"}`}
       className="h-full bg-white rounded-2xl shadow-xs hover:shadow-md border border-slate-100 overflow-hidden flex flex-col transition-all duration-200 group"
     >
-      {/* Product Image Box */}
+      {/* Product Image Box (Nisbah 4:3 standard Canva 1200x900) */}
       <div 
-        className="h-44 sm:h-48 bg-slate-100 relative overflow-hidden cursor-zoom-in group/img"
+        className="w-full aspect-[4/3] bg-slate-100 relative overflow-hidden cursor-zoom-in group/img shrink-0"
         onClick={() => setIsLightboxOpen(true)}
         title="Tekan untuk besarkan gambar"
       >
@@ -79,7 +79,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           onError={(e) => {
             handleOptimizedImageError(e.currentTarget, product?.category, product?.name, "card");
           }}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
         />
 
         {/* Category Pill Tag */}

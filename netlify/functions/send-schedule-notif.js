@@ -164,9 +164,12 @@ export const handler = async (event) => {
     const locations = sanitizeText(body.locations, 260);
     const isUpdate = Boolean(body.isUpdate);
 
+    const isMoving = status.toLowerCase().includes("sedang") || status.toLowerCase().includes("bergerak");
     const notifTitle =
       sanitizeText(body.title, 120) ||
-      `FrozenBergerak 📍 Jadual Pergerakan ${isUpdate ? "Dikemaskini" : "Baharu"}`;
+      (isMoving
+        ? "FrozenBergerak 🚗 Sedang Bergerak!"
+        : `FrozenBergerak 📍 Jadual Pergerakan ${isUpdate ? "Dikemaskini" : "Baharu"}`);
 
     const summaryParts = [];
     if (teamName || status) {

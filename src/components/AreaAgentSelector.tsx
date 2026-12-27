@@ -2,7 +2,12 @@ import React, { useState, useMemo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { MapPin, UserCheck, ChevronDown, Check, Search, X, MessageCircle, AlertCircle } from "lucide-react";
 import { AgentContact, DeliveryArea } from "../types";
-import { DELIVERY_AREAS } from "../data/deliveryAgents";
+import {
+  COVERAGE_AREAS_UPDATED_EVENT,
+  CUSTOM_COVERAGE_AREAS_STORAGE_KEY,
+  getCombinedSortedDeliveryAreas,
+  syncCustomCoverageAreasFromServer,
+} from "../data/deliveryAgents";
 
 interface AreaAgentSelectorProps {
   selectedArea: DeliveryArea | null;
@@ -33,29 +38,54 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
 }) => {
   const [isAreaModalOpen, setIsAreaModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [allDeliveryAreas, setAllDeliveryAreas] = useState<DeliveryArea[]>(() =>
+    getCombinedSortedDeliveryAreas()
+  );
+
+  useEffect(() => {
+    const refreshAreas = () => {
+      setAllDeliveryAreas(getCombinedSortedDeliveryAreas());
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === CUSTOM_COVERAGE_AREAS_STORAGE_KEY) {
+        refreshAreas();
+      }
+    };
+    window.addEventListener(COVERAGE_AREAS_UPDATED_EVENT, refreshAreas);
+    window.addEventListener("storage", handleStorage);
+    void syncCustomCoverageAreasFromServer();
+
+    return () => {
+      window.removeEventListener(COVERAGE_AREAS_UPDATED_EVENT, refreshAreas);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAreaModalOpen) {
       setSearchTerm("");
+    } else {
+      setAllDeliveryAreas(getCombinedSortedDeliveryAreas());
+      void syncCustomCoverageAreasFromServer();
     }
   }, [isAreaModalOpen]);
 
   const filteredAreas = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return DELIVERY_AREAS;
-    return DELIVERY_AREAS.filter((area) => {
+    if (!q) return allDeliveryAreas;
+    return allDeliveryAreas.filter((area) => {
       const matchName = area.name.toLowerCase().includes(q);
       const matchAgent = area.agents.some(
         (ag) => ag.name.toLowerCase().includes(q) || ag.phone.includes(q)
       );
       return matchName || matchAgent;
     });
-  }, [searchTerm]);
+  }, [searchTerm, allDeliveryAreas]);
 
   const selectedAreaIdx = selectedArea
-    ? DELIVERY_AREAS.findIndex((a) => a.id === selectedArea.id)
+    ? allDeliveryAreas.findIndex((a) => a.id === selectedArea.id)
     : -1;
-  const currentArea = selectedAreaIdx >= 0 ? DELIVERY_AREAS[selectedAreaIdx] : selectedArea;
+  const currentArea = selectedAreaIdx >= 0 ? allDeliveryAreas[selectedAreaIdx] : selectedArea;
   const agentNamesList = currentArea ? currentArea.agents.map((a) => a.name).join(", ") : "";
 
   const areaPickerModal = isAreaModalOpen ? (
@@ -83,7 +113,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
                 <span>Pilih Kawasan Penghantaran</span>
               </h3>
               <p className="text-[13px] text-slate-500 mt-0.5">
-                Pilih kawasan anda untuk memaparkan senarai agen bertugas.
+                Pilih kawasan anda untuk melihat senarai team.
               </p>
             </div>
             <button
@@ -127,7 +157,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
             </div>
           ) : (
             filteredAreas.map((area) => {
-              const originalIndex = DELIVERY_AREAS.findIndex((a) => a.id === area.id);
+              const originalIndex = allDeliveryAreas.findIndex((a) => a.id === area.id);
               const isSelected = Boolean(currentArea && area.id === currentArea.id);
 
               return (
@@ -149,9 +179,6 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
                       {originalIndex + 1}. {formatReadableAreaName(area.name)}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-500 mr-0.5">
-                        Agen:
-                      </span>
                       {area.agents.map((ag) => (
                         <span
                           key={`${area.id}-${ag.id}`}

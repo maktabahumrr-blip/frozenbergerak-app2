@@ -1,5 +1,5 @@
 // Utility for Web Push Notifications (Firebase Cloud Messaging + VAPID Push API + Standard Notification Fallback)
-import { requestFcmToken, revokeFcmToken } from "../lib/firebase";
+import { requestFcmToken, requestFcmTokenWithDiagnostics, revokeFcmToken } from "../lib/firebase";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   try {
@@ -138,9 +138,104 @@ export interface SubscribeResult {
   success: boolean;
   subscription?: PushSubscription | any;
   fcmToken?: string | null;
+  fcmDiagnosticNote?: string | null;
   error?: string;
   isStandardWebNotification?: boolean;
   message?: string;
+}
+
+export interface PushDiagnostics {
+  supported: boolean;
+  permission: NotificationPermission | 'unsupported';
+  primarySwActive: boolean;
+  primarySwScope: string | null;
+  fcmSwActive: boolean;
+  fcmSwScope: string | null;
+  hasFcmToken: boolean;
+  fcmTokenPreview: string | null;
+  vapidKeyConfigured: boolean;
+  serverVapidConfigured: boolean;
+  serverFcmConfigured: boolean;
+  isOnline: boolean;
+  isIOS: boolean;
+  isStandalone: boolean;
+}
+
+export function detectDevicePwaState(): { isIOS: boolean; isStandalone: boolean } {
+  if (typeof window === 'undefined') return { isIOS: false, isStandalone: false };
+  const ua = window.navigator.userAgent.toLowerCase();
+  const isIOS = /iphone|ipad|ipod/.test(ua);
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as any).standalone === true ||
+    document.referrer.includes('android-app://');
+  return { isIOS, isStandalone };
+}
+
+export async function getPushDiagnostics(): Promise<PushDiagnostics> {
+  const { isIOS, isStandalone } = detectDevicePwaState();
+  const supported = isPushNotificationSupported();
+  const permission: NotificationPermission | 'unsupported' =
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported';
+  const storedToken = getStoredFcmToken();
+  const envVapidKey = String((import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || '').trim();
+
+  let primarySwActive = false;
+  let primarySwScope: string | null = null;
+  let fcmSwActive = false;
+  let fcmSwScope: string | null = null;
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs) {
+        const scriptUrl = reg.active?.scriptURL || reg.installing?.scriptURL || reg.waiting?.scriptURL || '';
+        if (scriptUrl.endsWith('/sw.js')) {
+          primarySwActive = Boolean(reg.active || reg.waiting || reg.installing);
+          primarySwScope = reg.scope || '/';
+        }
+        if (scriptUrl.endsWith('/firebase-messaging-sw.js')) {
+          fcmSwActive = Boolean(reg.active || reg.waiting || reg.installing);
+          fcmSwScope = reg.scope || '/firebase-cloud-messaging-push-scope';
+        }
+      }
+    } catch {}
+  }
+
+  let serverVapidConfigured = false;
+  let serverFcmConfigured = false;
+  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+  if (isOnline) {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 3000);
+      const res = await fetch('/api/push/status', { signal: controller.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        serverVapidConfigured = Boolean(data?.isConfigured);
+        serverFcmConfigured = Boolean(data?.fcmServerConfigured);
+      }
+    } catch {}
+  }
+
+  return {
+    supported,
+    permission,
+    primarySwActive,
+    primarySwScope,
+    fcmSwActive,
+    fcmSwScope,
+    hasFcmToken: Boolean(storedToken),
+    fcmTokenPreview: storedToken ? `${storedToken.slice(0, 10)}…${storedToken.slice(-6)}` : null,
+    vapidKeyConfigured: Boolean(envVapidKey) || serverVapidConfigured,
+    serverVapidConfigured,
+    serverFcmConfigured,
+    isOnline,
+    isIOS,
+    isStandalone
+  };
 }
 
 /**
@@ -185,8 +280,11 @@ export async function subscribeUserToPush(): Promise<SubscribeResult> {
 
     // 2. Register Firebase Cloud Messaging (FCM) token via firebase-messaging-sw.js + VITE_FIREBASE_VAPID_KEY
     let fcmToken: string | null = null;
+    let fcmDiagnosticNote: string | null = null;
     try {
-      fcmToken = await requestFcmToken(undefined, undefined);
+      const fcmRes = await requestFcmTokenWithDiagnostics(undefined, undefined);
+      fcmToken = fcmRes.token;
+      fcmDiagnosticNote = fcmRes.errorReason;
       if (fcmToken) {
         fetch('/api/push/fcm-subscribe', {
           method: 'POST',
@@ -198,7 +296,8 @@ export async function subscribeUserToPush(): Promise<SubscribeResult> {
           })
         }).catch(() => {});
       }
-    } catch (fcmErr) {
+    } catch (fcmErr: any) {
+      fcmDiagnosticNote = fcmErr?.message || 'Ralat mendaftar token FCM.';
       console.warn('[FCM] Non-fatal registration warning:', fcmErr);
     }
 
@@ -265,6 +364,7 @@ export async function subscribeUserToPush(): Promise<SubscribeResult> {
             success: true,
             subscription,
             fcmToken,
+            fcmDiagnosticNote,
             message: fcmToken
               ? 'Notifikasi Firebase Cloud Messaging (FCM) & Web Push berjaya diaktifkan!'
               : 'Notifikasi Web Push berjaya diaktifkan sepenuhnya!'
@@ -306,12 +406,15 @@ export async function subscribeUserToPush(): Promise<SubscribeResult> {
     return {
       success: true,
       fcmToken,
+      fcmDiagnosticNote,
       isStandardWebNotification: !fcmToken,
       subscription: fcmToken
         ? { endpoint: `fcm:${fcmToken}`, fcmToken, isFcm: true }
         : { endpoint: 'standard-web-notification', isStandardNotification: true },
       message: fcmToken
         ? 'Notifikasi Firebase Cloud Messaging (FCM) berjaya diaktifkan pada peranti ini!'
+        : fcmDiagnosticNote
+        ? `Kebenaran notifikasi pelayar aktif (${fcmDiagnosticNote})`
         : 'Kebenaran notifikasi pelayar berjaya diaktifkan!'
     };
   } catch (err: any) {

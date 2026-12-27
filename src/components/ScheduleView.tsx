@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { 
   CalendarDays, 
   MapPin, 
@@ -13,15 +13,25 @@ import {
   RefreshCw,
   Truck,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  MessageCircle,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  X
 } from "lucide-react";
-import { ScheduleItem, StoreConfig } from "../types";
+import { resolveScheduleTeamAgents } from "../data/deliveryAgents";
+import { generateScheduleWhatsAppUrl } from "../utils/formatters";
+import { AgentContact, ScheduleItem, StoreConfig } from "../types";
 import { TeamScheduleModal } from "./TeamScheduleModal";
 import { NotificationModal } from "./NotificationModal";
 import { SlotBookingModal } from "./SlotBookingModal";
 import { 
   isPushNotificationSupported, 
   getExistingPushSubscription, 
+  getNotificationPermission,
+  detectDevicePwaState,
   subscribeUserToPush,
   sendTestPushNotification
 } from "../utils/pushNotifications";
@@ -96,9 +106,24 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState<boolean>(false);
   const [isSlotBookingOpen, setIsSlotBookingOpen] = useState<boolean>(false);
   const [isPushSubscribed, setIsPushSubscribed] = useState<boolean>(false);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission>(() => getNotificationPermission());
+  const devicePwaState = useMemo(() => detectDevicePwaState(), []);
   const [isSubscribing, setIsSubscribing] = useState<boolean>(false);
   const [isTestingPush, setIsTestingPush] = useState<boolean>(false);
   const [editingSchedule, setEditingSchedule] = useState<ScheduleItem | null>(null);
+  const [whatsappPicker, setWhatsappPicker] = useState<{
+    item: ScheduleItem;
+    resolvedTeamName: string;
+    agents: AgentContact[];
+  } | null>(null);
+  const scheduleScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollSchedulesBy = (direction: "left" | "right") => {
+    const el = scheduleScrollRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.85));
+    el.scrollBy({ left: direction === "right" ? step : -step, behavior: "smooth" });
+  };
 
   // Track current local calendar day so entering a new day auto-removes yesterday's schedules immediately
   const [todayKey, setTodayKey] = useState<string>(() => getLocalTodayIso());
@@ -211,6 +236,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     setIsSubscribing(true);
     try {
       const result = await subscribeUserToPush();
+      setNotifPermission(getNotificationPermission());
       if (result.success) {
         setIsPushSubscribed(true);
       } else {
@@ -218,6 +244,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       }
     } catch (err) {
       console.warn("Push subscription failed:", err);
+      setNotifPermission(getNotificationPermission());
       setIsNotificationModalOpen(true);
     } finally {
       setIsSubscribing(false);
@@ -239,7 +266,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   };
 
   return (
-    <div id="schedule-view-container" className="max-w-4xl mx-auto space-y-4 pb-8">
+    <div id="schedule-view-container" className="w-full max-w-4xl mx-auto min-w-0 space-y-4 pb-8">
       {/* Compact Modern Header Bar with Inline Akses Pasukan */}
       <div className="bg-gradient-to-r from-blue-900 via-blue-950 to-slate-900 text-white rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm border border-blue-800/40 relative overflow-hidden">
         <div className="relative z-10 flex items-center justify-between gap-3">
@@ -249,7 +276,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <span className="truncate">Penghantaran Terus Ke Pintu Rumah</span>
             </div>
             <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
-              Jadual Pergerakan Pasukan
+              Jadual Pergerakan
             </h1>
           </div>
 
@@ -264,7 +291,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             title="Akses khas Pasukan & Pentadbir"
           >
             <Lock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>Akses Pasukan</span>
+            <span>Akses Team</span>
           </button>
         </div>
       </div>
@@ -321,18 +348,51 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={handleQuickSubscribe}
-                disabled={isSubscribing}
-                className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>{isSubscribing ? "Mengaktifkan..." : "Aktifkan Notifikasi"}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleQuickSubscribe}
+                  disabled={isSubscribing}
+                  className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>{isSubscribing ? "Mengaktifkan..." : "Aktifkan Notifikasi"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsNotificationModalOpen(true)}
+                  className="px-3 py-2 bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                >
+                  Tetapan
+                </button>
+              </>
             )}
           </div>
         </div>
+
+        {notifPermission === "denied" ? (
+          <div className="mt-2.5 pt-2.5 border-t border-rose-200/80 flex items-center justify-between gap-2 text-[11px] text-rose-800">
+            <span>Kebenaran notifikasi disekat pelayar. Buka tetapan laman pelayar untuk benarkan semula.</span>
+            <button
+              type="button"
+              onClick={() => setIsNotificationModalOpen(true)}
+              className="font-bold underline shrink-0 cursor-pointer"
+            >
+              Panduan
+            </button>
+          </div>
+        ) : devicePwaState.isIOS && !devicePwaState.isStandalone ? (
+          <div className="mt-2.5 pt-2.5 border-t border-blue-200/80 flex items-center justify-between gap-2 text-[11px] text-blue-900">
+            <span>iPhone/iPad: Tekan Share &rarr; Add to Home Screen di Safari untuk aktifkan notifikasi.</span>
+            <button
+              type="button"
+              onClick={() => setIsNotificationModalOpen(true)}
+              className="font-bold underline shrink-0 cursor-pointer"
+            >
+              Panduan
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* Sync Error Notice if live Google Sheets / Firebase sync fails */}
@@ -358,7 +418,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       )}
 
       {/* Main Schedule Content List */}
-      <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+      <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4 overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
@@ -422,92 +482,193 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </button>
           </div>
         ) : displayedSchedules.length > 0 ? (
-          <div className="space-y-3.5">
-            {displayedSchedules.map((item) => {
-              const statusStr = String(item.status || "").toLowerCase();
-              const isMoving = statusStr.includes("sedang") || statusStr.includes("bergerak");
-              const isDone = statusStr.includes("selesai") || statusStr.includes("tamat");
-              const isUpcoming = !isMoving && !isDone;
-              const resolvedTeamName = String(
-                item.teamName ||
-                  (item as any).team ||
-                  (item as any).namaTeam ||
-                  item.driverName ||
-                  ""
-              ).trim();
-              const hasTeamName = Boolean(resolvedTeamName);
-              const locationLines = parseLocationLines(item.locations);
-
-              return (
-                <div 
-                  key={item.id} 
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all shadow-2xs space-y-3.5 ${
-                    isMoving 
-                      ? "bg-emerald-50/40 border-emerald-200" 
-                      : "bg-slate-50 border-slate-200"
-                  }`}
-                >
-                  {/* Row 1: Tarikh, Team & Status Badge */}
-                  <div className="flex items-start justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-                        <CalendarDays className="w-4 h-4 text-blue-600" />
-                        {item.date}
-                      </span>
-                      {hasTeamName && (
-                        <span className="text-xs font-bold text-slate-700 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5 text-blue-600" />
-                          {resolvedTeamName}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Status Badge */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {isMoving && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-xs">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                          Sedang Bergerak
-                        </span>
-                      )}
-                      {isUpcoming && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                          <Clock className="w-3.5 h-3.5 text-amber-600" />
-                          Akan Datang
-                        </span>
-                      )}
-                      {isDone && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
-                          Selesai
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Row 2: Kawasan Pergerakan (Susunan Per Baris) */}
-                  <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 space-y-2.5">
-                    <span className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-400 block tracking-wider">
-                      Kawasan / Laluan Pergerakan:
-                    </span>
-                    <ul className="space-y-2">
-                      {locationLines.map((loc, idx) => (
-                        <li
-                          key={`${item.id}-loc-${idx}`}
-                          className="flex items-start gap-2.5 text-[13px] sm:text-sm font-bold text-slate-900 leading-relaxed"
-                        >
-                          <MapPin
-                            className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-1"
-                            aria-hidden="true"
-                          />
-                          <span className="min-w-0 flex-1 break-words">{loc}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+          <div className="space-y-2.5">
+            {displayedSchedules.length > 1 && (
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+                <span>Leret kiri / kanan untuk lihat {displayedSchedules.length} jadual</span>
+                <div className="hidden sm:flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollSchedulesBy("left")}
+                    aria-label="Jadual sebelumnya"
+                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollSchedulesBy("right")}
+                    aria-label="Jadual seterusnya"
+                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            <div
+              ref={scheduleScrollRef}
+              className="-mx-4 px-4 sm:-mx-6 sm:px-6 flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 scroll-px-4 sm:scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {displayedSchedules.map((item) => {
+                const statusStr = String(item.status || "").toLowerCase();
+                const isMoving = statusStr.includes("sedang") || statusStr.includes("bergerak");
+                const isDone = statusStr.includes("selesai") || statusStr.includes("tamat");
+                const isUpcoming = !isMoving && !isDone;
+                const resolvedTeamName = String(
+                  item.teamName ||
+                    (item as any).team ||
+                    (item as any).namaTeam ||
+                    item.driverName ||
+                    ""
+                ).trim();
+                const hasTeamName = Boolean(resolvedTeamName);
+                const locationLines = parseLocationLines(item.locations);
+                const isMulti = displayedSchedules.length > 1;
+                const matchedAgents = resolveScheduleTeamAgents(
+                  resolvedTeamName,
+                  item.locations,
+                  storeConfig?.whatsappNumber
+                );
+                const formatDisplayName = (n: string) =>
+                  n === n.toUpperCase() && n.length > 1
+                    ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase()
+                    : n;
+                const hasMultipleAgents = matchedAgents.length > 1;
+                const primaryAgent = matchedAgents[0];
+                const primaryAgentDisplay = primaryAgent ? formatDisplayName(primaryAgent.name) : "Pasukan";
+                const primaryWaHref = primaryAgent
+                  ? generateScheduleWhatsAppUrl({
+                      agentPhone: primaryAgent.phone,
+                      agentName: primaryAgentDisplay,
+                      teamName: resolvedTeamName || primaryAgentDisplay,
+                      date: item.date,
+                      locations: item.locations,
+                    })
+                  : "#";
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`${
+                      isMulti
+                        ? "w-[82vw] max-w-[360px] sm:w-[340px] shrink-0 snap-center"
+                        : "w-full shrink-0 snap-center"
+                    } p-4 sm:p-5 rounded-2xl border transition-all shadow-2xs flex flex-col justify-between gap-3.5 ${
+                      isMoving
+                        ? "bg-emerald-50/40 border-emerald-200"
+                        : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <div className="space-y-3.5">
+                      {/* Row 1: Tarikh, Team (Clickable WhatsApp Picker) & Status Badge */}
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <span className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                            <CalendarDays className="w-4 h-4 text-blue-600 shrink-0" />
+                            <span>{item.date}</span>
+                          </span>
+                          {hasTeamName && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setWhatsappPicker({
+                                  item,
+                                  resolvedTeamName,
+                                  agents: matchedAgents,
+                                })
+                              }
+                              title="Tekan untuk pilih ahli pasukan & chat WhatsApp"
+                              className="text-xs font-bold text-blue-900 bg-white hover:bg-emerald-50 hover:border-emerald-300 px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                            >
+                              <Users className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                              <span>{resolvedTeamName}</span>
+                              <ChevronDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Status Badge */}
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {isMoving && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-xs">
+                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+                              Sedang Bergerak
+                            </span>
+                          )}
+                          {isUpcoming && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              Akan Datang
+                            </span>
+                          )}
+                          {isDone && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                              Selesai
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Row 2: Kawasan Pergerakan (Susunan Per Baris) */}
+                      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <span className="text-[10px] sm:text-[11px] uppercase font-bold text-slate-400 block tracking-wider">
+                          Kawasan / Laluan Pergerakan:
+                        </span>
+                        <ul className="space-y-2">
+                          {locationLines.map((loc, idx) => (
+                            <li
+                              key={`${item.id}-loc-${idx}`}
+                              className="flex items-start gap-2.5 text-[13px] sm:text-sm font-bold text-slate-900 leading-relaxed"
+                            >
+                              <MapPin
+                                className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-1"
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 flex-1 break-words">{loc}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Row 3: Single Clean WhatsApp CTA */}
+                    <div className="pt-0.5">
+                      {hasMultipleAgents ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setWhatsappPicker({
+                              item,
+                              resolvedTeamName,
+                              agents: matchedAgents,
+                            })
+                          }
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0 fill-current" />
+                          <span>WhatsApp Pasukan</span>
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                        </button>
+                      ) : (
+                        <a
+                          href={primaryWaHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0 fill-current" />
+                          <span>{`WhatsApp ${primaryAgentDisplay}`}</span>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ) : (
           <div className="p-8 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center space-y-3">
@@ -582,6 +743,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         isOpen={isNotificationModalOpen}
         onClose={() => {
           setIsNotificationModalOpen(false);
+          setNotifPermission(getNotificationPermission());
           if (isPushNotificationSupported()) {
             getExistingPushSubscription().then((sub) => {
               setIsPushSubscribed(Boolean(sub));
@@ -597,6 +759,92 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         title="Tempah Slot Kawasan Anda"
         subtitle="Pilih tarikh rancangan, kawasan, dan agen bertugas secara terus."
       />
+
+      {/* Compact WhatsApp Team Member Picker Modal */}
+      {whatsappPicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/55 backdrop-blur-xs animate-fade-in"
+          onClick={() => setWhatsappPicker(null)}
+        >
+          <div
+            className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-5 py-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-bold text-base tracking-tight">
+                  Pilih Ahli untuk WhatsApp
+                </h3>
+                <p className="text-xs text-emerald-100 truncate mt-0.5">
+                  {whatsappPicker.item.date}
+                  {whatsappPicker.resolvedTeamName ? ` • ${whatsappPicker.resolvedTeamName}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappPicker(null)}
+                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                aria-label="Tutup pilihan WhatsApp"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 leading-relaxed">
+                <span className="block text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">
+                  Laluan Jadual Dipilih
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {whatsappPicker.item.locations || "Kawasan Perkhidmatan"}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {whatsappPicker.agents.map((agent) => {
+                  const agentDisplay =
+                    agent.name === agent.name.toUpperCase() && agent.name.length > 1
+                      ? agent.name.charAt(0).toUpperCase() + agent.name.slice(1).toLowerCase()
+                      : agent.name;
+                  const waHref = generateScheduleWhatsAppUrl({
+                    agentPhone: agent.phone,
+                    agentName: agentDisplay,
+                    teamName: whatsappPicker.resolvedTeamName || agentDisplay,
+                    date: whatsappPicker.item.date,
+                    locations: whatsappPicker.item.locations,
+                  });
+
+                  return (
+                    <a
+                      key={`picker-${whatsappPicker.item.id}-${agent.id}-${agent.phone}`}
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setWhatsappPicker(null)}
+                      className="w-full p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 group flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-600 group-hover:bg-white text-white group-hover:text-emerald-700 flex items-center justify-center shrink-0 transition-colors">
+                          <MessageCircle className="w-4 h-4 fill-current" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-slate-900 group-hover:text-white">
+                            {`WhatsApp ${agentDisplay}`}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 group-hover:text-emerald-100">
+                            +{agent.phone}
+                          </div>
+                        </div>
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-emerald-700 group-hover:text-white shrink-0" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -718,6 +718,44 @@ function readSchedulesFromSheet_(ss) {
   return schedules;
 }
 
+function readNotiSolatFromSheet_(ss) {
+  if (!ss) return [];
+  var sheet = findTabByNames_(ss, ["NotiSolat", "NOTISOLAT", "Noti Solat", "NOTI SOLAT", "noti_solat"]);
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getDisplayValues();
+  if (values.length < 2) return [];
+
+  var hIdx = findHeaderRowIdx_(values);
+  var header = values[hIdx].map(function(h) { return String(h || "").trim().toUpperCase(); });
+  var waktuIdx = findColIdx_(header, ["WAKTU_SOLAT", "WAKTU SOLAT", "WAKTU", "SOLAT"]);
+  var v1Idx = findColIdx_(header, ["VARIASI_1", "VARIASI 1", "MESEJ 1", "V1"]);
+  var v2Idx = findColIdx_(header, ["VARIASI_2", "VARIASI 2", "MESEJ 2", "V2"]);
+  var v3Idx = findColIdx_(header, ["VARIASI_3", "VARIASI 3", "MESEJ 3", "V3"]);
+  var v4Idx = findColIdx_(header, ["VARIASI_4", "VARIASI 4", "MESEJ 4", "V4"]);
+  var v5Idx = findColIdx_(header, ["VARIASI_5", "VARIASI 5", "MESEJ 5", "V5"]);
+  var aktifIdx = findColIdx_(header, ["AKTIF", "ACTIVE", "STATUS"]);
+
+  var rows = [];
+  for (var r = hIdx + 1; r < values.length; r++) {
+    var row = values[r];
+    if (!row || row.join("").trim() === "") continue;
+    var waktu = String((waktuIdx !== -1 ? row[waktuIdx] : row[0]) || "").trim().toLowerCase();
+    if (!waktu) continue;
+    var aktifRaw = String((aktifIdx !== -1 ? row[aktifIdx] : row[6]) || "TRUE").trim().toUpperCase();
+    var isActive = aktifRaw !== "FALSE" && aktifRaw !== "0" && aktifRaw !== "TIDAK" && aktifRaw !== "NO" && aktifRaw !== "INACTIVE";
+    rows.push({
+      waktu_solat: waktu,
+      variasi_1: String((v1Idx !== -1 ? row[v1Idx] : row[1]) || "").trim(),
+      variasi_2: String((v2Idx !== -1 ? row[v2Idx] : row[2]) || "").trim(),
+      variasi_3: String((v3Idx !== -1 ? row[v3Idx] : row[3]) || "").trim(),
+      variasi_4: String((v4Idx !== -1 ? row[v4Idx] : row[4]) || "").trim(),
+      variasi_5: String((v5Idx !== -1 ? row[v5Idx] : row[5]) || "").trim(),
+      aktif: isActive
+    });
+  }
+  return rows;
+}
+
 function jsonResponse_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj || { success: true }))
@@ -805,6 +843,19 @@ function doGet(e) {
       });
     }
 
+    if (action === "getNotiSolat") {
+      var jtSolatSS = openSheetFile_(JADUAL_TEAM_SHEET_ID, "Jadual Team", true, ["NotiSolat", "JADUAL", "Jadual"]);
+      var fbSolatSS = openSheetFile_(FROZEN_BERGERAK_SHEET_ID, "Frozen Bergerak", false, ["NotiSolat", "Produk", "PRODUK"]);
+      var solatRows = readNotiSolatFromSheet_(jtSolatSS);
+      if (!solatRows || solatRows.length === 0) {
+        solatRows = readNotiSolatFromSheet_(fbSolatSS);
+      }
+      return jsonResponse_({
+        success: true,
+        notiSolat: solatRows
+      });
+    }
+
     if (action === "getTeamAccess") {
       var jtTeamSS = openSheetFile_(JADUAL_TEAM_SHEET_ID, "Jadual Team", true, ["AKSES TEAM", "JADUAL", "Jadual"]);
       var accessList = readTeamAccessFromSheet_(jtTeamSS);
@@ -839,12 +890,17 @@ function doGet(e) {
     // Lalai / action === "getAll": baca KEDUA-DUA fail ("Frozen Bergerak" + "Jadual Team") serentak
     var fbSSAll = openSheetFile_(FROZEN_BERGERAK_SHEET_ID, "Frozen Bergerak", false, ["Produk", "PRODUK"]);
     var jtSSAll = openSheetFile_(JADUAL_TEAM_SHEET_ID, "Jadual Team", true, ["JADUAL", "Jadual"]);
+    var allNotiSolat = readNotiSolatFromSheet_(jtSSAll);
+    if (!allNotiSolat || allNotiSolat.length === 0) {
+      allNotiSolat = readNotiSolatFromSheet_(fbSSAll);
+    }
     return jsonResponse_({
       success: true,
       products: readProductsFromSheet_(fbSSAll),
       promos: readPromosFromSheet_(fbSSAll, ["Alltimepromo", "All Time Promo", "ALL TIME PROMO", "AllTimePromo", "Promo"], "PROMO"),
       seasonalPromos: readPromosFromSheet_(fbSSAll, ["Seasonal", "Seasonalpromo", "Seasonal Promo", "Promosi Musiman", "Musiman"], "SEA"),
       schedules: readSchedulesFromSheet_(jtSSAll),
+      notiSolat: allNotiSolat,
       meta: {
         frozenBergerakConnected: Boolean(fbSSAll),
         jadualTeamConnected: Boolean(jtSSAll),

@@ -46,9 +46,9 @@ export function usePWA() {
       // 1. Purge outdated SW caches so mobile browsers pull fresh assets
       if ("caches" in window) {
         caches.keys().then((cacheNames) => {
-          const currentVersion = "v33";
+          const currentVersion = "v35";
           cacheNames.forEach((name) => {
-            if (!name.includes(currentVersion)) {
+            if (!name.includes(currentVersion) && !name.includes("notisolat")) {
               console.log(`[PWA] Removing outdated cache: ${name}`);
               caches.delete(name).catch(() => {});
             }
@@ -62,8 +62,8 @@ export function usePWA() {
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (!hadControllerAtBoot || refreshingForSw) return;
         try {
-          if (sessionStorage.getItem("fb_sw_reloaded_v33") === "1") return;
-          sessionStorage.setItem("fb_sw_reloaded_v33", "1");
+          if (sessionStorage.getItem("fb_sw_reloaded_v35") === "1") return;
+          sessionStorage.setItem("fb_sw_reloaded_v35", "1");
         } catch {}
         refreshingForSw = true;
         window.location.reload();

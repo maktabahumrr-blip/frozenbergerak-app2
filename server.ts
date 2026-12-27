@@ -245,7 +245,7 @@ async function getFcmOAuthToken(sa: FcmServiceAccount): Promise<string | null> {
     const claim = Buffer.from(
       JSON.stringify({
         iss: sa.client_email,
-        scope: "https://www.googleapis.com/auth/firebase.messaging",
+        scope: "https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore",
         aud: "https://oauth2.googleapis.com/token",
         exp: nowSec + 3600,
         iat: nowSec
@@ -281,6 +281,80 @@ async function getFcmOAuthToken(sa: FcmServiceAccount): Promise<string | null> {
   return null;
 }
 
+async function fetchFirestoreActiveFcmTokens(): Promise<Array<{ token: string; docName: string }>> {
+  const sa = getFcmServiceAccount();
+  if (!sa) return [];
+  const accessToken = await getFcmOAuthToken(sa);
+  if (!accessToken) return [];
+
+  try {
+    const queryUrl = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents:runQuery`;
+    const res = await fetch(queryUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "fcm_tokens" }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: "active" },
+              op: "EQUAL",
+              value: { booleanValue: true }
+            }
+          }
+        }
+      })
+    });
+    if (!res.ok) return [];
+    const rows: any = await res.json().catch(() => []);
+    if (!Array.isArray(rows)) return [];
+    const results: Array<{ token: string; docName: string }> = [];
+    for (const row of rows) {
+      const docObj = row?.document;
+      const docName = typeof docObj?.name === "string" ? docObj.name : "";
+      const tok = typeof docObj?.fields?.token?.stringValue === "string" ? docObj.fields.token.stringValue.trim() : "";
+      if (tok && docName) {
+        results.push({ token: tok, docName });
+      }
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+async function deleteFirestoreFcmTokenDoc(docName: string): Promise<void> {
+  if (!docName) return;
+  const sa = getFcmServiceAccount();
+  if (!sa) return;
+  const accessToken = await getFcmOAuthToken(sa);
+  if (!accessToken) return;
+  try {
+    await fetch(`https://firestore.googleapis.com/v1/${docName}`, {
+      method: "DELETE",
+      headers: { "Authorization": `Bearer ${accessToken}` }
+    });
+  } catch {}
+}
+
+async function getMergedActiveFcmTokens(): Promise<Array<{ token: string; docName: string | null }>> {
+  const localTokens = loadActiveFcmTokens();
+  const firestoreTokens = await fetchFirestoreActiveFcmTokens().catch(() => []);
+  const tokenMap = new Map<string, string | null>();
+
+  for (const item of localTokens) {
+    if (item.token) tokenMap.set(item.token, null);
+  }
+  for (const item of firestoreTokens) {
+    if (item.token) tokenMap.set(item.token, item.docName);
+  }
+
+  return Array.from(tokenMap.entries()).map(([token, docName]) => ({ token, docName }));
+}
+
 async function sendFcmMessagesToTokens(
   tokens: string[],
   payload: {
@@ -289,7 +363,8 @@ async function sendFcmMessagesToTokens(
     url?: string;
     icon?: string;
     badge?: string;
-  }
+  },
+  docNameByToken?: Map<string, string | null>
 ): Promise<{ sent: number; failed: number }> {
   if (tokens.length === 0) return { sent: 0, failed: 0 };
   const sa = getFcmServiceAccount();
@@ -373,6 +448,10 @@ async function sendFcmMessagesToTokens(
           const errorCode = errJson?.error?.details?.[0]?.errorCode || errJson?.error?.status || "";
           if (errorCode === "UNREGISTERED" || errorCode === "INVALID_ARGUMENT" || res.status === 404) {
             removeFcmToken(fcmToken);
+            const fsDocName = docNameByToken?.get(fcmToken);
+            if (fsDocName) {
+              deleteFirestoreFcmTokenDoc(fsDocName).catch(() => {});
+            }
           }
         }
       } catch {
@@ -393,7 +472,9 @@ async function broadcastPushNotification(payload: {
   image?: string;
 }): Promise<{ sent: number; failed: number; total: number }> {
   const subscriptions = loadSubscriptions();
-  const fcmTokens = loadActiveFcmTokens().map((item) => item.token);
+  const mergedFcm = await getMergedActiveFcmTokens();
+  const fcmTokens = mergedFcm.map((item) => item.token);
+  const docNameByToken = new Map<string, string | null>(mergedFcm.map((item) => [item.token, item.docName]));
 
   if (subscriptions.length === 0 && fcmTokens.length === 0) {
     return { sent: 0, failed: 0, total: 0 };
@@ -443,7 +524,7 @@ async function broadcastPushNotification(payload: {
 
   const [_, fcmResult] = await Promise.all([
     Promise.all(vapidPromises),
-    sendFcmMessagesToTokens(fcmTokens, payload)
+    sendFcmMessagesToTokens(fcmTokens, payload, docNameByToken)
   ]);
 
   sent += fcmResult.sent;
@@ -3229,6 +3310,214 @@ app.get("/api/banners", async (req: Request, res: Response) => {
   }
 });
 
+interface ParsedNotiSolatRow {
+  waktu_solat: string;
+  variasi_1: string;
+  variasi_2: string;
+  variasi_3: string;
+  variasi_4: string;
+  variasi_5: string;
+  aktif: boolean;
+}
+
+let cachedNotiSolatRows: ParsedNotiSolatRow[] | null = null;
+let lastNotiSolatFetchTime = 0;
+
+async function fetchNotiSolatFromGoogleSheet(forceRefresh = false): Promise<{ rows: ParsedNotiSolatRow[]; source: string }> {
+  const now = Date.now();
+  if (!forceRefresh && cachedNotiSolatRows && (now - lastNotiSolatFetchTime < CACHE_TTL_MS)) {
+    return { rows: cachedNotiSolatRows, source: "cache" };
+  }
+
+  // 1. Try Apps Script Web App (?action=getNotiSolat then ?action=getAll)
+  const gasJson = await fetchAppsScriptActionJson("getNotiSolat");
+  const gasRows = Array.isArray(gasJson?.notiSolat) ? gasJson.notiSolat : null;
+  if (gasRows && gasRows.length > 0) {
+    const normalized: ParsedNotiSolatRow[] = gasRows.map((item: any) => ({
+      waktu_solat: String(item?.waktu_solat || item?.waktu || "").trim().toLowerCase(),
+      variasi_1: String(item?.variasi_1 || "").trim(),
+      variasi_2: String(item?.variasi_2 || "").trim(),
+      variasi_3: String(item?.variasi_3 || "").trim(),
+      variasi_4: String(item?.variasi_4 || "").trim(),
+      variasi_5: String(item?.variasi_5 || "").trim(),
+      aktif: item?.aktif !== false && String(item?.aktif ?? "TRUE").trim().toUpperCase() !== "FALSE"
+    })).filter((r: ParsedNotiSolatRow) => Boolean(r.waktu_solat));
+    if (normalized.length > 0) {
+      cachedNotiSolatRows = normalized;
+      lastNotiSolatFetchTime = now;
+      return { rows: normalized, source: "google_apps_script" };
+    }
+  }
+
+  // 2. Fallback to Google Sheet CSV tab "NotiSolat"
+  const sheetIds = Array.from(
+    new Set(
+      [
+        process.env.GOOGLE_SHEET_ID,
+        process.env.JADUAL_TEAM_SHEET_ID,
+        "1c4gL_FAsy5nuw_LQWq4djNA58kGpY1kQoVhDoT3w2Fw"
+      ]
+        .filter((s): s is string => Boolean(s && s.trim()))
+        .map((s) => extractSheetId(s))
+        .filter(Boolean)
+    )
+  );
+
+  const tabNames = ["NotiSolat", "NOTISOLAT", "Noti Solat", "NOTI SOLAT", "noti_solat"];
+  for (const sheetId of sheetIds) {
+    for (const tab of tabNames) {
+      const csv = await fetchServerTabCsv(sheetId, [tab], false);
+      if (!csv) continue;
+      const matrix = parseCSV(csv);
+      if (matrix.length < 2) continue;
+
+      const hdrIdx = matrix.findIndex((r) =>
+        r.some((c) => /waktu_solat|waktu solat|variasi_1/i.test(c || ""))
+      );
+      if (hdrIdx === -1) continue;
+
+      const headerRow = matrix[hdrIdx].map((h) => (h || "").trim().toUpperCase());
+      const col = (aliases: string[]) => {
+        for (const a of aliases) {
+          const i = headerRow.findIndex((h) => h === a || h.includes(a));
+          if (i !== -1) return i;
+        }
+        return -1;
+      };
+
+      const wIdx = col(["WAKTU_SOLAT", "WAKTU SOLAT", "WAKTU", "SOLAT"]);
+      const v1Idx = col(["VARIASI_1", "VARIASI 1", "V1"]);
+      const v2Idx = col(["VARIASI_2", "VARIASI 2", "V2"]);
+      const v3Idx = col(["VARIASI_3", "VARIASI 3", "V3"]);
+      const v4Idx = col(["VARIASI_4", "VARIASI 4", "V4"]);
+      const v5Idx = col(["VARIASI_5", "VARIASI 5", "V5"]);
+      const aIdx = col(["AKTIF", "ACTIVE", "STATUS"]);
+
+      const parsed: ParsedNotiSolatRow[] = [];
+      for (let r = hdrIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row || row.every((c) => !String(c || "").trim())) continue;
+        const waktu = String((wIdx !== -1 ? row[wIdx] : row[0]) || "").trim().toLowerCase();
+        if (!waktu) continue;
+        const aktifRaw = String((aIdx !== -1 ? row[aIdx] : row[6]) || "TRUE").trim().toUpperCase();
+        const isAktif = aktifRaw !== "FALSE" && aktifRaw !== "0" && aktifRaw !== "TIDAK" && aktifRaw !== "NO" && aktifRaw !== "INACTIVE";
+        parsed.push({
+          waktu_solat: waktu,
+          variasi_1: String((v1Idx !== -1 ? row[v1Idx] : row[1]) || "").trim(),
+          variasi_2: String((v2Idx !== -1 ? row[v2Idx] : row[2]) || "").trim(),
+          variasi_3: String((v3Idx !== -1 ? row[v3Idx] : row[3]) || "").trim(),
+          variasi_4: String((v4Idx !== -1 ? row[v4Idx] : row[4]) || "").trim(),
+          variasi_5: String((v5Idx !== -1 ? row[v5Idx] : row[5]) || "").trim(),
+          aktif: isAktif
+        });
+      }
+
+      if (parsed.length > 0) {
+        cachedNotiSolatRows = parsed;
+        lastNotiSolatFetchTime = now;
+        return { rows: parsed, source: "google_sheet_notisolat" };
+      }
+    }
+  }
+
+  return { rows: cachedNotiSolatRows || [], source: cachedNotiSolatRows ? "stale_cache" : "not_found" };
+}
+
+app.get("/api/noti-solat", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  try {
+    const force = req.query.refresh === "true";
+    const result = await fetchNotiSolatFromGoogleSheet(force);
+    res.json({
+      success: true,
+      total: result.rows.length,
+      source: result.source,
+      rows: result.rows
+    });
+  } catch (error: any) {
+    res.status(200).json({
+      success: false,
+      total: 0,
+      source: "error",
+      rows: [],
+      error: error?.message || "Gagal membaca tab NotiSolat."
+    });
+  }
+});
+
+// Malaysian Prayer Times Sync (Selangor / KL / Putrajaya SGR01/WLY01 via e-Solat JAKIM + Aladhan fallback)
+app.get("/api/prayer-times", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-cache");
+  const zone = String(req.query.zone || "SGR01").trim().toUpperCase();
+  const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+
+  try {
+    const jakimRes = await fetch(
+      `https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&period=today&zone=${encodeURIComponent(zone)}`,
+      { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" } }
+    ).catch(() => null);
+
+    if (jakimRes && jakimRes.ok) {
+      const j: any = await jakimRes.json().catch(() => null);
+      const item = Array.isArray(j?.prayerTime) ? j.prayerTime[0] : null;
+      if (item?.fajr && item?.dhuhr && item?.asr && item?.maghrib && item?.isha) {
+        const hhmm = (v: string) => String(v || "").slice(0, 5);
+        res.json({
+          success: true,
+          dateIso: todayIso,
+          zone: `Selangor / KL / Putrajaya (${zone})`,
+          source: "jakim_esolat",
+          times: {
+            subuh: hhmm(item.fajr),
+            zohor: hhmm(item.dhuhr),
+            asar: hhmm(item.asr),
+            maghrib: hhmm(item.maghrib),
+            isyak: hhmm(item.isha)
+          }
+        });
+        return;
+      }
+    }
+  } catch {}
+
+  try {
+    const aladhanRes = await fetch(
+      `https://api.aladhan.com/v1/timingsByCity?city=Kuala%20Lumpur&country=Malaysia&method=17`,
+      { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" } }
+    ).catch(() => null);
+
+    if (aladhanRes && aladhanRes.ok) {
+      const a: any = await aladhanRes.json().catch(() => null);
+      const t = a?.data?.timings;
+      if (t?.Fajr && t?.Dhuhr && t?.Asr && t?.Maghrib && t?.Isha) {
+        const hhmm = (v: string) => String(v || "").slice(0, 5);
+        res.json({
+          success: true,
+          dateIso: todayIso,
+          zone: `Selangor / KL / Putrajaya (${zone})`,
+          source: "aladhan_api",
+          times: {
+            subuh: hhmm(t.Fajr),
+            zohor: hhmm(t.Dhuhr),
+            asar: hhmm(t.Asr),
+            maghrib: hhmm(t.Maghrib),
+            isyak: hhmm(t.Isha)
+          }
+        });
+        return;
+      }
+    }
+  } catch {}
+
+  res.status(200).json({
+    success: false,
+    dateIso: todayIso,
+    zone: `Selangor / KL / Putrajaya (${zone})`,
+    source: "offline_fallback_needed",
+    times: null
+  });
+});
+
 // Dynamic Categories endpoint derived directly from Google Sheet products
 app.get("/api/categories", async (req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -3418,9 +3707,9 @@ app.post("/api/push/fcm-unsubscribe", (req: Request, res: Response) => {
 });
 
 // Push notification system status (global across all active tokens, not filtered by area)
-app.get("/api/push/status", (_req: Request, res: Response) => {
+app.get("/api/push/status", async (_req: Request, res: Response) => {
   const subs = loadSubscriptions();
-  const fcmTokens = loadActiveFcmTokens();
+  const fcmTokens = await getMergedActiveFcmTokens();
   res.json({
     isConfigured: Boolean(vapidKeys.publicKey),
     fcmEnabled: true,
@@ -3437,7 +3726,9 @@ app.post("/api/push/test", async (req: Request, res: Response) => {
   try {
     const { endpoint, fcmToken } = req.body;
     const subscriptions = loadSubscriptions();
-    const fcmTokens = loadActiveFcmTokens().map((item) => item.token);
+    const mergedFcm = await getMergedActiveFcmTokens();
+    const fcmTokens = mergedFcm.map((item) => item.token);
+    const docNameByToken = new Map<string, string | null>(mergedFcm.map((item) => [item.token, item.docName]));
 
     if (subscriptions.length === 0 && fcmTokens.length === 0 && !fcmToken) {
       res.status(400).json({
@@ -3487,7 +3778,7 @@ app.post("/api/push/test", async (req: Request, res: Response) => {
     }
 
     if (targetFcmTokens.length > 0) {
-      const fcmRes = await sendFcmMessagesToTokens(targetFcmTokens, testPayloadObj);
+      const fcmRes = await sendFcmMessagesToTokens(targetFcmTokens, testPayloadObj, docNameByToken);
       sent += fcmRes.sent;
     }
 
@@ -3502,9 +3793,9 @@ app.post("/api/push/test", async (req: Request, res: Response) => {
 });
 
 // Express mirror for Netlify Function (/.netlify/functions/send-schedule-notif) in local/Cloud Run server
-app.get("/.netlify/functions/send-schedule-notif", requireAdminOrTeamAuth, (_req: Request, res: Response) => {
+app.get("/.netlify/functions/send-schedule-notif", requireAdminOrTeamAuth, async (_req: Request, res: Response) => {
   const subs = loadSubscriptions();
-  const activeTokens = loadActiveFcmTokens();
+  const activeTokens = await getMergedActiveFcmTokens();
   res.json({
     success: true,
     activeFcmTokens: activeTokens.length,
@@ -3519,18 +3810,27 @@ app.post("/.netlify/functions/send-schedule-notif", requireAdminOrTeamAuth, asyn
     const status = String(req.body?.status || "").trim().slice(0, 60);
     const locations = String(req.body?.locations || "").trim().slice(0, 260);
     const isUpdate = Boolean(req.body?.isUpdate);
+    const isMoving = status.toLowerCase().includes("sedang") || status.toLowerCase().includes("bergerak");
 
-    const notifTitle = `FrozenBergerak 📍 Jadual Pergerakan ${isUpdate ? "Dikemaskini" : "Baharu"}`;
+    const customTitle = String(req.body?.title || "").trim().slice(0, 120);
+    const notifTitle =
+      customTitle ||
+      (isMoving
+        ? "FrozenBergerak 🚗 Sedang Bergerak!"
+        : `FrozenBergerak 📍 Jadual Pergerakan ${isUpdate ? "Dikemaskini" : "Baharu"}`);
+
     const parts: string[] = [];
     const teamStatus = [teamName, status ? `(${status})` : ""].filter(Boolean).join(" ");
     if (teamStatus) parts.push(teamStatus);
     if (locations) parts.push(`Kawasan: ${locations}`);
     if (date) parts.push(`Tarikh: ${date}`);
 
+    const customBody = String(req.body?.body || "").trim().slice(0, 280);
     const notifBody =
-      parts.length > 0
+      customBody ||
+      (parts.length > 0
         ? parts.join(" • ")
-        : "Semak lokasi terkini & laluan penghantaran pasukan kami hari ini.";
+        : "Semak lokasi terkini & laluan penghantaran pasukan kami hari ini.");
 
     const pushResult = await broadcastPushNotification({
       title: notifTitle,
@@ -4775,8 +5075,13 @@ app.post("/api/schedule/update", requireAdminOrTeamAuth, async (req: Request, re
 
     // Trigger Push Notification to all subscribed devices
     if (sendPushNotification) {
-      const notifTitle = customNotificationTitle || "FrozenBergerak 📍 Jadual Pergerakan Dikemaskini";
-      const notifBody = customNotificationBody || `${finalTeam} akan bergerak di ${finalLocations} ${finalDate}, ${finalTime}.${finalNotes ? ` ${finalNotes}` : ''}`;
+      const isMoving = finalStatus.toLowerCase().includes("sedang") || finalStatus.toLowerCase().includes("bergerak");
+      const notifTitle =
+        customNotificationTitle ||
+        (isMoving
+          ? "FrozenBergerak 🚗 Sedang Bergerak!"
+          : `FrozenBergerak 📍 Jadual Pergerakan ${isNew ? "Baharu" : "Dikemaskini"}`);
+      const notifBody = customNotificationBody || `${finalTeam} (${finalStatus}) di ${finalLocations} • ${finalDate}, ${finalTime}.${finalNotes ? ` ${finalNotes}` : ''}`;
 
       pushResult = await broadcastPushNotification({
         title: notifTitle,
@@ -4847,6 +5152,904 @@ app.get("/api/schedule/apps-script-code", (_req: Request, res: Response) => {
   const frozenSheetId = process.env.GOOGLE_SHEET_ID?.trim() || "1c4gL_FAsy5nuw_LQWq4djNA58kGpY1kQoVhDoT3w2Fw";
   const scriptCode = buildUnifiedAppsScriptCode(frozenSheetId, "");
   res.json({ scriptCode });
+});
+
+// ============================================================================
+// MODUL STAMP FROZENBERGERAK (PROXY GOOGLE APPS SCRIPT & PENGESAHAN PIN TEAM)
+// ============================================================================
+const STAMP_GAS_ENDPOINT =
+  process.env.STAMP_GAS_URL?.trim() ||
+  "https://script.google.com/macros/s/AKfycbzqZivnRY9YyM3d1I34eugzqpluKfAPfyB2VoVv7YEd2z-qHaYmYNMWhYqcK008ckwqOA/exec";
+
+const STAMP_TEAM_MEMBERS = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
+type StampTeamMember = (typeof STAMP_TEAM_MEMBERS)[number];
+
+const STAMP_ACCESS_MEMBERS = [...STAMP_TEAM_MEMBERS, "Pengurusan"] as const;
+type StampAccessMember = (typeof STAMP_ACCESS_MEMBERS)[number];
+
+const FIXED_STAMP_TEAM_PIN = "929394";
+const stampPinAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function normalizeStampTeamMember(rawTeam: unknown): StampTeamMember | null {
+  const cleaned = String(rawTeam || "").trim().toLowerCase();
+  const match = STAMP_TEAM_MEMBERS.find((member) => member.toLowerCase() === cleaned);
+  return match || null;
+}
+
+function normalizeStampAccessMember(rawTeam: unknown): StampAccessMember | null {
+  const cleaned = String(rawTeam || "").trim().toLowerCase();
+  const match = STAMP_ACCESS_MEMBERS.find((member) => member.toLowerCase() === cleaned);
+  return match || null;
+}
+
+function normalizeMalaysianPhoneServer(rawPhone: unknown): string {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (!digits) return "";
+
+  let normalized = digits;
+  if (normalized.startsWith("0")) {
+    normalized = `6${normalized}`;
+  } else if (normalized.startsWith("1")) {
+    normalized = `60${normalized}`;
+  }
+
+  if (!/^60\d{8,11}$/.test(normalized)) {
+    return "";
+  }
+  return normalized;
+}
+
+function isStampPinConfigured(): boolean {
+  return true;
+}
+
+function verifyStampPinSecret(submittedPin: string): boolean {
+  const submittedDigest = crypto.createHash("sha256").update(submittedPin).digest();
+  const expectedDigest = crypto.createHash("sha256").update(FIXED_STAMP_TEAM_PIN).digest();
+  return crypto.timingSafeEqual(submittedDigest, expectedDigest);
+}
+
+const STAMP_CUSTOMERS_INDEX_FILE = path.join(DATA_DIR, "stamp_customers_index.json");
+
+interface IndexedStampCustomer {
+  phone: string;
+  nama: string;
+  kawasan: string;
+  baki: number;
+  sasaran: number;
+  jumlahTebus: number;
+  updatedAt: string;
+}
+
+function toStampInt(val: unknown, fallback = 0): number {
+  if (typeof val === "number" && Number.isFinite(val)) return Math.trunc(val);
+  if (typeof val === "string") {
+    const cleaned = val.replace(/[^\d-]/g, "");
+    const parsed = Number.parseInt(cleaned, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function readStampCustomersIndex(): IndexedStampCustomer[] {
+  if (!fs.existsSync(STAMP_CUSTOMERS_INDEX_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(STAMP_CUSTOMERS_INDEX_FILE, "utf-8"));
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item) => item && typeof item.phone === "string" && typeof item.nama === "string"
+      );
+    }
+  } catch {
+    // ignore malformed cache file
+  }
+  return [];
+}
+
+function writeStampCustomersIndex(records: IndexedStampCustomer[]): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(STAMP_CUSTOMERS_INDEX_FILE, JSON.stringify(records, null, 2), "utf-8");
+  } catch {
+    // non-fatal disk write error
+  }
+}
+
+function upsertStampCustomerIndex(
+  rawGasData: any,
+  fallbackPhone: string,
+  fallbackNama?: string,
+  fallbackKawasan?: string
+): void {
+  if (!rawGasData || typeof rawGasData !== "object") return;
+  const statusStr = String(rawGasData?.status || "").toLowerCase();
+  if (statusStr === "not_found" || statusStr === "error" || rawGasData?.found === false) {
+    return;
+  }
+
+  const source =
+    rawGasData?.pelanggan || rawGasData?.customer || rawGasData?.data || rawGasData;
+  const phone = normalizeMalaysianPhoneServer(
+    source?.phone || source?.telefon || source?.no_tel || fallbackPhone
+  );
+  if (!phone) return;
+
+  const namaRaw = String(
+    source?.nama || source?.name || source?.pelanggan || fallbackNama || ""
+  ).trim();
+  const kawasan = String(
+    source?.kawasan || source?.area || source?.lokasi || fallbackKawasan || ""
+  ).trim();
+  const baki = Math.max(
+    0,
+    toStampInt(
+      source?.baki_stamp ??
+        source?.baki ??
+        source?.stamp_semasa ??
+        source?.stamps ??
+        rawGasData?.baki_stamp ??
+        rawGasData?.baki,
+      0
+    )
+  );
+  const sasaran = Math.max(
+    1,
+    toStampInt(
+      source?.sasaran_tebus ??
+        source?.sasaran ??
+        rawGasData?.tetapan?.sasaran_tebus ??
+        rawGasData?.sasaran_tebus ??
+        10,
+      10
+    )
+  );
+  const jumlahTebus = Math.max(
+    0,
+    toStampInt(
+      source?.jumlah_tebus ??
+        source?.tebus_count ??
+        source?.total_tebus ??
+        source?.jumlahTebus ??
+        rawGasData?.jumlah_tebus,
+      0
+    )
+  );
+
+  const hasCustomerFields =
+    Boolean(namaRaw) ||
+    Boolean(rawGasData?.pelanggan) ||
+    Boolean(rawGasData?.customer) ||
+    source?.baki_stamp !== undefined ||
+    source?.baki !== undefined ||
+    rawGasData?.baki_stamp !== undefined ||
+    rawGasData?.baki !== undefined;
+
+  if (!hasCustomerFields) return;
+
+  const existing = readStampCustomersIndex();
+  const prev = existing.find((item) => item.phone === phone);
+  const nextEntry: IndexedStampCustomer = {
+    phone,
+    nama: namaRaw || prev?.nama || "Pelanggan FrozenBergerak",
+    kawasan: kawasan || prev?.kawasan || "",
+    baki,
+    sasaran,
+    jumlahTebus,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const filtered = existing.filter((item) => item.phone !== phone);
+  filtered.unshift(nextEntry);
+  writeStampCustomersIndex(filtered);
+}
+
+function signStampTeamToken(team: StampAccessMember): string {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(
+    JSON.stringify({
+      scope: "stamp_team",
+      team,
+      exp: Date.now() + 8 * 60 * 60 * 1000,
+    })
+  ).toString("base64url");
+  const signature = crypto.createHmac("sha256", AUTH_SECRET).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+function signStampPinVerifiedToken(): string {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(
+    JSON.stringify({
+      scope: "stamp_pin_verified",
+      exp: Date.now() + 15 * 60 * 1000,
+    })
+  ).toString("base64url");
+  const signature = crypto.createHmac("sha256", AUTH_SECRET).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+function verifyStampPinVerifiedToken(token: string): boolean {
+  if (!token || typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [header, body, signature] = parts;
+
+  const expectedSignature = crypto.createHmac("sha256", AUTH_SECRET).update(`${header}.${body}`).digest("base64url");
+  try {
+    const sigBuf = Buffer.from(signature, "utf-8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf-8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return false;
+    }
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+    if (payload.scope !== "stamp_pin_verified") return false;
+    if (payload.exp && Date.now() > payload.exp) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function verifyStampTeamToken(token: string): { valid: boolean; team?: StampAccessMember } {
+  if (!token || typeof token !== "string") return { valid: false };
+  const parts = token.split(".");
+  if (parts.length !== 3) return { valid: false };
+  const [header, body, signature] = parts;
+
+  const expectedSignature = crypto.createHmac("sha256", AUTH_SECRET).update(`${header}.${body}`).digest("base64url");
+  try {
+    const sigBuf = Buffer.from(signature, "utf-8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf-8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return { valid: false };
+    }
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+    if (payload.scope !== "stamp_team") return { valid: false };
+    if (payload.exp && Date.now() > payload.exp) return { valid: false };
+    const validTeam = normalizeStampAccessMember(payload.team);
+    if (!validTeam) return { valid: false };
+    return { valid: true, team: validTeam };
+  } catch {
+    return { valid: false };
+  }
+}
+
+function requireStampTeamAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+  if (!token) {
+    res.status(401).json({
+      success: false,
+      error: "Akses disekat: Sila masukkan PIN Team terlebih dahulu untuk menguruskan stamp.",
+      code: "STAMP_AUTH_REQUIRED",
+    });
+    return;
+  }
+
+  const verified = verifyStampTeamToken(token);
+  if (!verified.valid || !verified.team) {
+    res.status(403).json({
+      success: false,
+      error: "Sesi Panel Team telah tamat atau tidak sah. Sila masukkan PIN Team semula.",
+      code: "STAMP_SESSION_INVALID",
+    });
+    return;
+  }
+
+  (req as any).stampTeam = verified.team;
+  next();
+}
+
+async function callStampGas(
+  action: "semak" | "tambah" | "tebus" | "laras" | "senarai",
+  params: Record<string, string | number>
+): Promise<{ ok: boolean; statusCode: number; data: any }> {
+  try {
+    let response: globalThis.Response;
+    if (action === "semak" || action === "senarai") {
+      const url = new URL(STAMP_GAS_ENDPOINT);
+      url.searchParams.set("action", action);
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+          url.searchParams.set(k, String(v));
+        }
+      });
+      response = await fetch(url.toString(), {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(12000),
+      });
+    } else {
+      response = await fetch(STAMP_GAS_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...params }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(15000),
+      });
+    }
+
+    const rawText = await response.text();
+    let parsed: any = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+
+    if (!parsed || typeof parsed !== "object") {
+      return {
+        ok: false,
+        statusCode: 502,
+        data: {
+          status: "error",
+          success: false,
+          message: "Pelayan Google Apps Script tidak memulangkan respons JSON yang sah. Sila cuba sebentar lagi.",
+        },
+      };
+    }
+
+    return {
+      ok: response.ok,
+      statusCode: response.ok ? 200 : response.status,
+      data: parsed,
+    };
+  } catch (err: any) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    return {
+      ok: false,
+      statusCode: 504,
+      data: {
+        status: "error",
+        success: false,
+        message: isTimeout
+          ? "Sambungan ke pelayan stamp mengambil masa terlalu lama. Sila cuba lagi."
+          : "Gagal menghubungi pelayan stamp FrozenBergerak. Sila semak sambungan internet.",
+      },
+    };
+  }
+}
+
+app.get("/api/stamp/pin-status", (_req: Request, res: Response) => {
+  res.json({
+    isPinConfigured: true,
+    requiresFirstRunSetup: false,
+  });
+});
+
+app.post("/api/stamp/pin-setup", (_req: Request, res: Response) => {
+  res.status(409).json({
+    success: false,
+    error: "PIN Panel Team sudah ditetapkan. Sila log masuk terus menggunakan PIN team.",
+  });
+});
+
+app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
+  try {
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    const now = Date.now();
+    const existingAttempt = stampPinAttempts.get(clientIp);
+    if (existingAttempt && existingAttempt.resetAt > now && existingAttempt.count >= 10) {
+      res.status(429).json({
+        success: false,
+        error: "Terlalu banyak percubaan PIN salah. Sila tunggu 10 minit sebelum mencuba semula.",
+      });
+      return;
+    }
+
+    const rawPinToken = typeof req.body?.pinToken === "string" ? req.body.pinToken.trim() : "";
+    const hasTeamField = req.body?.team !== undefined && req.body?.team !== null && String(req.body.team).trim() !== "";
+    const team = hasTeamField ? normalizeStampAccessMember(req.body?.team) : null;
+
+    if (hasTeamField && !team) {
+      res.status(400).json({
+        success: false,
+        error: "Sila pilih ahli team atau Pengurusan (Nazihah, Ahda, Husna, Alia, atau Pengurusan).",
+      });
+      return;
+    }
+
+    if (rawPinToken) {
+      if (!verifyStampPinVerifiedToken(rawPinToken)) {
+        res.status(401).json({
+          success: false,
+          error: "Sesi pengesahan PIN telah tamat. Sila masukkan PIN semula.",
+        });
+        return;
+      }
+
+      if (!team) {
+        res.status(400).json({
+          success: false,
+          error: "Sila pilih ahli team atau Pengurusan.",
+        });
+        return;
+      }
+
+      const token = signStampTeamToken(team);
+      res.json({
+        success: true,
+        token,
+        team,
+        greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
+        message:
+          team === "Pengurusan"
+            ? "Akses Pengurusan berjaya dibuka."
+            : `Selamat bertugas, ${team}. Semoga murah rezeki!`,
+      });
+      return;
+    }
+
+    const cleanPin = String(req.body?.pin || "").trim();
+    if (!cleanPin) {
+      res.status(400).json({
+        success: false,
+        error: "Sila masukkan PIN Team.",
+      });
+      return;
+    }
+
+    if (!verifyStampPinSecret(cleanPin)) {
+      const nextCount = existingAttempt && existingAttempt.resetAt > now ? existingAttempt.count + 1 : 1;
+      stampPinAttempts.set(clientIp, {
+        count: nextCount,
+        resetAt: now + 10 * 60 * 1000,
+      });
+      res.status(401).json({
+        success: false,
+        error: "PIN tidak tepat. Sila semak semula PIN Panel Team.",
+      });
+      return;
+    }
+
+    stampPinAttempts.delete(clientIp);
+
+    if (!team) {
+      const pinToken = signStampPinVerifiedToken();
+      res.json({
+        success: true,
+        pinVerified: true,
+        pinToken,
+      });
+      return;
+    }
+
+    const token = signStampTeamToken(team);
+    res.json({
+      success: true,
+      token,
+      team,
+      greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
+      message:
+        team === "Pengurusan"
+          ? "Akses Pengurusan berjaya dibuka."
+          : `Selamat bertugas, ${team}. Semoga murah rezeki!`,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      error: error?.message || "Ralat pengesahan PIN Team.",
+    });
+  }
+});
+
+app.get("/api/stamp/semak", async (req: Request, res: Response) => {
+  const normalizedPhone = normalizeMalaysianPhoneServer(req.query.phone);
+  if (!normalizedPhone) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Nombor telefon tidak sah. Contoh format: 6012345678.",
+    });
+    return;
+  }
+
+  const result = await callStampGas("semak", { phone: normalizedPhone });
+  if (result.ok) {
+    upsertStampCustomerIndex(result.data, normalizedPhone);
+  }
+  res.status(result.statusCode).json({
+    ...result.data,
+    normalizedPhone,
+  });
+});
+
+function parseStampCustomerListFromRaw(rawGasData: any): IndexedStampCustomer[] | null {
+  if (!rawGasData || typeof rawGasData !== "object") return null;
+  const candidate = Array.isArray(rawGasData)
+    ? rawGasData
+    : rawGasData.customers ||
+      rawGasData.pelanggan ||
+      rawGasData.senarai ||
+      rawGasData.records ||
+      rawGasData.rows ||
+      (Array.isArray(rawGasData.data) ? rawGasData.data : null);
+
+  if (!Array.isArray(candidate)) return null;
+
+  const nowIso = new Date().toISOString();
+  const seen = new Map<string, IndexedStampCustomer>();
+  for (const row of candidate) {
+    if (!row || typeof row !== "object") continue;
+    const phone = normalizeMalaysianPhoneServer(
+      row.phone || row.telefon || row.no_tel || row.noTel || row.hp
+    );
+    if (!phone) continue;
+    const nama = String(row.nama || row.name || row.pelanggan || "").trim() || "Pelanggan FrozenBergerak";
+    const kawasan = String(row.kawasan || row.area || row.lokasi || "").trim();
+    const baki = Math.max(0, toStampInt(row.baki_stamp ?? row.baki ?? row.stamp_semasa ?? row.stamps, 0));
+    const sasaran = Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? 10, 10));
+    const jumlahTebus = Math.max(0, toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.jumlahTebus, 0));
+    seen.set(phone, {
+      phone,
+      nama,
+      kawasan,
+      baki,
+      sasaran,
+      jumlahTebus,
+      updatedAt: String(row.updatedAt || row.tarikh || nowIso),
+    });
+  }
+  return Array.from(seen.values());
+}
+
+async function fetchStampCustomersFromSheetCsv(): Promise<IndexedStampCustomer[] | null> {
+  const rawSheet = process.env.STAMP_SHEET_ID?.trim();
+  if (!rawSheet) return null;
+  const match = rawSheet.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  const sheetId = match ? match[1] : rawSheet;
+  if (!sheetId) return null;
+
+  const tabCandidates = ["Pelanggan", "PELANGGAN", "Stamp", "STAMP", ""];
+  for (const tab of tabCandidates) {
+    try {
+      const url = tab
+        ? `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`
+        : `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const csvText = await res.text();
+      if (!csvText || csvText.trim().startsWith("<")) continue;
+      const rows = parseCSV(csvText);
+      if (rows.length < 2) continue;
+
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      const phoneIdx = headers.findIndex((h) => h.includes("tel") || h.includes("phone") || h.includes("hp"));
+      if (phoneIdx === -1) continue;
+      const nameIdx = headers.findIndex((h) => h.includes("nama") || h.includes("name"));
+      const areaIdx = headers.findIndex((h) => h.includes("kawasan") || h.includes("area") || h.includes("lokasi"));
+      const bakiIdx = headers.findIndex((h) => h.includes("baki") || h.includes("stamp"));
+      const sasaranIdx = headers.findIndex((h) => h.includes("sasaran"));
+      const tebusIdx = headers.findIndex((h) => h.includes("tebus"));
+
+      const nowIso = new Date().toISOString();
+      const map = new Map<string, IndexedStampCustomer>();
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        const phone = normalizeMalaysianPhoneServer(cols[phoneIdx]);
+        if (!phone) continue;
+        const nama = (nameIdx >= 0 ? cols[nameIdx] : "").trim() || "Pelanggan FrozenBergerak";
+        const kawasan = (areaIdx >= 0 ? cols[areaIdx] : "").trim();
+        const baki = Math.max(0, toStampInt(bakiIdx >= 0 ? cols[bakiIdx] : 0, 0));
+        const sasaran = Math.max(1, toStampInt(sasaranIdx >= 0 ? cols[sasaranIdx] : 10, 10));
+        const jumlahTebus = Math.max(0, toStampInt(tebusIdx >= 0 ? cols[tebusIdx] : 0, 0));
+        map.set(phone, { phone, nama, kawasan, baki, sasaran, jumlahTebus, updatedAt: nowIso });
+      }
+      if (map.size > 0) {
+        return Array.from(map.values());
+      }
+    } catch {
+      // try next tab candidate
+    }
+  }
+  return null;
+}
+
+app.get("/api/stamp/ringkasan", requireStampTeamAuth, async (_req: Request, res: Response) => {
+  let gasListUnsupported = false;
+
+  // 1. Cuba ambil senarai penuh terus daripada Google Apps Script (action=senarai)
+  const gasResult = await callStampGas("senarai", { phone: "60123456789" });
+  const gasList = gasResult.ok ? parseStampCustomerListFromRaw(gasResult.data) : null;
+  if (gasList) {
+    writeStampCustomersIndex(gasList);
+    res.json({
+      success: true,
+      totalCustomers: gasList.length,
+      customers: gasList,
+      gasListUnsupported: false,
+    });
+    return;
+  }
+
+  const gasMsg = String(gasResult.data?.message || "").toLowerCase();
+  if (gasMsg.includes("tindakan") || gasMsg.includes("tidak dikenali")) {
+    gasListUnsupported = true;
+  }
+
+  // 2. Cuba baca terus daripada Google Sheet CSV jika STAMP_SHEET_ID dikonfigurasi
+  const csvList = await fetchStampCustomersFromSheetCsv();
+  if (csvList) {
+    writeStampCustomersIndex(csvList);
+    res.json({
+      success: true,
+      totalCustomers: csvList.length,
+      customers: csvList,
+      gasListUnsupported: false,
+    });
+    return;
+  }
+
+  // 3. Rekod pelanggan yang telah disegerakkan melalui sambungan Google Sheets
+  const customers = readStampCustomersIndex();
+  res.json({
+    success: true,
+    totalCustomers: customers.length,
+    customers,
+    gasListUnsupported,
+  });
+});
+
+app.post("/api/stamp/tambah", requireStampTeamAuth, async (req: Request, res: Response) => {
+  if ((req as any).stampTeam === "Pengurusan") {
+    res.status(403).json({
+      status: "error",
+      success: false,
+      message: "Mod Pengurusan adalah untuk pantauan bacaan sahaja.",
+    });
+    return;
+  }
+  const normalizedPhone = normalizeMalaysianPhoneServer(req.body?.phone);
+  const nama = String(req.body?.nama || "").trim().slice(0, 120);
+  const kawasan = String(req.body?.kawasan || "").trim().slice(0, 150);
+  const catatan = String(req.body?.catatan || "").trim().slice(0, 300);
+  const jumlah = Number.parseInt(String(req.body?.jumlah ?? "1"), 10);
+  const team = normalizeStampTeamMember(req.body?.team) || normalizeStampTeamMember((req as any).stampTeam) || "Nazihah";
+
+  if (!normalizedPhone) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Nombor telefon pelanggan tidak sah. Contoh: 6012345678.",
+    });
+    return;
+  }
+
+  if (!nama) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Sila masukkan nama pelanggan.",
+    });
+    return;
+  }
+
+  if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Jumlah stamp mestilah nombor bulat antara 1 hingga 50.",
+    });
+    return;
+  }
+
+  const result = await callStampGas("tambah", {
+    phone: normalizedPhone,
+    nama,
+    kawasan,
+    jumlah,
+    team,
+    catatan,
+  });
+
+  if (result.ok && result.data?.status !== "error" && result.data?.success !== false) {
+    upsertStampCustomerIndex(result.data, normalizedPhone, nama, kawasan);
+  }
+
+  res.status(result.statusCode).json({
+    ...result.data,
+    normalizedPhone,
+  });
+});
+
+app.post("/api/stamp/tebus", requireStampTeamAuth, async (req: Request, res: Response) => {
+  if ((req as any).stampTeam === "Pengurusan") {
+    res.status(403).json({
+      status: "error",
+      success: false,
+      message: "Mod Pengurusan adalah untuk pantauan bacaan sahaja.",
+    });
+    return;
+  }
+  const normalizedPhone = normalizeMalaysianPhoneServer(req.body?.phone);
+  const catatan = String(req.body?.catatan || "").trim().slice(0, 300);
+  const team = normalizeStampTeamMember(req.body?.team) || normalizeStampTeamMember((req as any).stampTeam) || "Nazihah";
+
+  if (!normalizedPhone) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Nombor telefon pelanggan tidak sah.",
+    });
+    return;
+  }
+
+  const result = await callStampGas("tebus", {
+    phone: normalizedPhone,
+    team,
+    catatan,
+  });
+
+  if (result.ok && result.data?.status !== "error" && result.data?.success !== false) {
+    upsertStampCustomerIndex(result.data, normalizedPhone);
+  }
+
+  res.status(result.statusCode).json({
+    ...result.data,
+    normalizedPhone,
+  });
+});
+
+app.post("/api/stamp/laras", requireStampTeamAuth, async (req: Request, res: Response) => {
+  if ((req as any).stampTeam === "Pengurusan") {
+    res.status(403).json({
+      status: "error",
+      success: false,
+      message: "Mod Pengurusan adalah untuk pantauan bacaan sahaja.",
+    });
+    return;
+  }
+  const normalizedPhone = normalizeMalaysianPhoneServer(req.body?.phone);
+  const perubahan = Number.parseInt(String(req.body?.perubahan ?? "0"), 10);
+  const catatan = String(req.body?.catatan || "").trim().slice(0, 300);
+  const team = normalizeStampTeamMember(req.body?.team) || normalizeStampTeamMember((req as any).stampTeam) || "Nazihah";
+
+  if (!normalizedPhone) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Nombor telefon pelanggan tidak sah.",
+    });
+    return;
+  }
+
+  if (!Number.isInteger(perubahan) || perubahan === 0 || perubahan < -50 || perubahan > 50) {
+    res.status(400).json({
+      status: "error",
+      success: false,
+      message: "Nilai pelarasan mestilah nombor bulat bukan sifar antara -50 hingga +50.",
+    });
+    return;
+  }
+
+  const result = await callStampGas("laras", {
+    phone: normalizedPhone,
+    perubahan,
+    team,
+    catatan,
+  });
+
+  if (result.ok && result.data?.status !== "error" && result.data?.success !== false) {
+    upsertStampCustomerIndex(result.data, normalizedPhone);
+  }
+
+  res.status(result.statusCode).json({
+    ...result.data,
+    normalizedPhone,
+  });
+});
+
+const CUSTOM_COVERAGE_AREAS_FILE = path.join(DATA_DIR, "custom_coverage_areas.json");
+const VALID_COVERAGE_TEAM_NAMES = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
+
+interface StoredCustomCoverageArea {
+  name: string;
+  teams: string[];
+  updatedAt?: string;
+}
+
+function normalizeCoverageAreaTeams(rawTeams: unknown): string[] {
+  if (!Array.isArray(rawTeams)) return [];
+  const lowerSet = new Set(
+    rawTeams.map((t) => String(t || "").trim().toLowerCase()).filter(Boolean)
+  );
+  return VALID_COVERAGE_TEAM_NAMES.filter((name) => lowerSet.has(name.toLowerCase()));
+}
+
+function readCustomCoverageAreasFile(): StoredCustomCoverageArea[] {
+  if (!fs.existsSync(CUSTOM_COVERAGE_AREAS_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(CUSTOM_COVERAGE_AREAS_FILE, "utf-8"));
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const list: StoredCustomCoverageArea[] = [];
+    for (const item of parsed) {
+      const name = String(item?.name || "").trim();
+      if (!name) continue;
+      const lower = name.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      const teams = normalizeCoverageAreaTeams(item?.teams);
+      if (teams.length === 0) continue;
+      list.push({
+        name,
+        teams,
+        updatedAt: typeof item?.updatedAt === "string" ? item.updatedAt : undefined,
+      });
+    }
+    return list.sort((a, b) =>
+      a.name.localeCompare(b.name, "ms", { sensitivity: "base" })
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeCustomCoverageAreasFile(areas: StoredCustomCoverageArea[]): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const sorted = [...areas].sort((a, b) =>
+      a.name.localeCompare(b.name, "ms", { sensitivity: "base" })
+    );
+    fs.writeFileSync(CUSTOM_COVERAGE_AREAS_FILE, JSON.stringify(sorted, null, 2), "utf-8");
+  } catch (err) {
+    console.warn("[CoverageAreas] Failed to write custom_coverage_areas.json:", err);
+  }
+}
+
+app.get("/api/coverage-areas", (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.json({
+    success: true,
+    areas: readCustomCoverageAreasFile(),
+  });
+});
+
+app.post("/api/coverage-areas", requireAdminOrTeamAuth, (req: Request, res: Response) => {
+  const name = String(req.body?.name || "").trim().slice(0, 120);
+  const teams = normalizeCoverageAreaTeams(req.body?.teams);
+
+  if (!name) {
+    res.status(400).json({ success: false, error: "Nama kawasan diperlukan." });
+    return;
+  }
+  if (teams.length === 0) {
+    res.status(400).json({
+      success: false,
+      error: "Sila pilih sekurang-kurangnya satu team in-charge.",
+    });
+    return;
+  }
+
+  const current = readCustomCoverageAreasFile();
+  const lowerName = name.toLowerCase();
+  const existingIdx = current.findIndex((a) => a.name.toLowerCase() === lowerName);
+  const nowIso = new Date().toISOString();
+
+  if (existingIdx >= 0) {
+    current[existingIdx] = {
+      name: current[existingIdx].name,
+      teams,
+      updatedAt: nowIso,
+    };
+  } else {
+    current.push({
+      name,
+      teams,
+      updatedAt: nowIso,
+    });
+  }
+
+  writeCustomCoverageAreasFile(current);
+  res.json({
+    success: true,
+    areas: readCustomCoverageAreasFile(),
+  });
 });
 
 // Vite middleware & Static serving

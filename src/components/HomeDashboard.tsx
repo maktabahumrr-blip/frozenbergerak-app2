@@ -313,11 +313,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <Gift className="w-4 h-4" />
               </div>
               <div className="text-left min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-900 truncate">
-                    Stamp Loyalti
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-xs font-bold text-slate-900 leading-tight">
+                    Setem Loyalti (Akan Datang)
                   </span>
-                  <span className="text-xs font-extrabold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md tabular-nums shrink-0">
+                  <span className="text-[11px] sm:text-xs font-extrabold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md tabular-nums shrink-0">
                     Setem: {displayStampCount} / 10
                   </span>
                 </div>
@@ -404,7 +404,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           className="min-w-0 w-full"
         >
           {visibleBanners.length === 1 ? (
-            <div className="min-w-0 w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
+            <div className="min-w-0 w-full aspect-[2/1] rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
               <img
                 src={visibleBanners[0].imageUrl}
                 alt={visibleBanners[0].name}
@@ -414,7 +414,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 onError={() => {
                   setFailedBannerIds((prev) => ({ ...prev, [visibleBanners[0].id]: true }));
                 }}
-                className="w-full h-auto object-contain rounded-xl block"
+                className="w-full h-full object-cover object-center rounded-xl block"
               />
             </div>
           ) : (
@@ -430,7 +430,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     ref={(el) => {
                       bannerSlideRefs.current[idx] = el;
                     }}
-                    className="min-w-0 w-full sm:w-[76%] lg:w-[64%] shrink-0 snap-center rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs"
+                    className="min-w-0 w-full sm:w-[76%] lg:w-[64%] aspect-[2/1] shrink-0 snap-center rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs"
                   >
                     <img
                       src={banner.imageUrl}
@@ -441,7 +441,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       onError={() => {
                         setFailedBannerIds((prev) => ({ ...prev, [banner.id]: true }));
                       }}
-                      className="w-full h-auto object-contain rounded-xl block"
+                      className="w-full h-full object-cover object-center rounded-xl block"
                     />
                   </div>
                 ))}

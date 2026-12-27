@@ -210,3 +210,45 @@ export function generateSlotBookingWhatsAppUrl(params: {
     notes: params.notes,
   });
 }
+
+export function generateScheduleWhatsAppUrl(params: {
+  agentPhone: string;
+  agentName?: string;
+  teamName?: string;
+  date?: string;
+  locations?: string;
+}): string {
+  const digitsRaw = String(params.agentPhone || "").replace(/[^0-9]/g, "");
+  const cleanDigits =
+    !digitsRaw || digitsRaw === "60123456789" || digitsRaw.length < 9
+      ? "60132036230"
+      : digitsRaw.startsWith("0")
+      ? `6${digitsRaw}`
+      : digitsRaw.startsWith("60")
+      ? digitsRaw
+      : `60${digitsRaw}`;
+
+  const teamDisplay = String(params.teamName || params.agentName || "Pasukan FrozenBergerak")
+    .replace(/\bizyan\b/gi, "Nazihah")
+    .trim();
+  const agentGreeting = params.agentName && !teamDisplay.toLowerCase().includes(params.agentName.toLowerCase())
+    ? `${params.agentName} (${teamDisplay})`
+    : params.agentName || teamDisplay;
+  const dateText = formatReadableDate(params.date);
+  const routeText = String(params.locations || "Kawasan Liputan")
+    .split(/[;\n•|]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(", ");
+
+  const text = `Salam ${agentGreeting}, saya ingin tempah slot / bertanya tentang penghantaran FrozenBergerak:
+
+Pasukan: ${teamDisplay}
+Tarikh: ${dateText}
+Kawasan: ${routeText}
+
+Mohon maklumkan stok terkini ya. Terima kasih!`;
+
+  return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(text)}`;
+}
+

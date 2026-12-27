@@ -45,12 +45,39 @@ import { SlotBookingModal } from "./components/SlotBookingModal";
 import { AnimatedNotificationBanner, LiveNotificationPayload } from "./components/AnimatedNotificationBanner";
 import { subscribeToFcmForegroundMessages } from "./lib/firebase";
 import { syncExistingFcmSubscription } from "./utils/pushNotifications";
+import { syncNotiSolatData, checkAndTriggerDuePrayerNotification } from "./utils/notiSolat";
 import { usePWA } from "./hooks/usePWA";
 import { SplashScreen } from "./components/SplashScreen";
 
 interface LoggedInMemberInfo {
   name: string;
   role: "admin" | "team";
+}
+
+const ACTIVE_VIEW_STORAGE_KEY = "frozenbergerak_active_view";
+const VALID_NAV_VIEWS: NavView[] = ["home", "catalog", "schedule", "loyalty", "feedback"];
+
+function isValidNavView(val: unknown): val is NavView {
+  return typeof val === "string" && (VALID_NAV_VIEWS as string[]).includes(val);
+}
+
+function resolveInitialView(): NavView {
+  try {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      if (hash === "#section-jadual-pergerakan" || hash === "#jadual" || hash === "#schedule") return "schedule";
+      if (hash === "#loyalti" || hash === "#loyalty" || hash.startsWith("#loyalti?") || hash.startsWith("#loyalty?")) return "loyalty";
+      if (hash === "#aduan" || hash === "#feedback") return "feedback";
+      if (hash === "#katalog" || hash === "#catalog") return "catalog";
+      if (hash === "#utama" || hash === "#home") return "home";
+
+      const saved = window.localStorage?.getItem(ACTIVE_VIEW_STORAGE_KEY);
+      if (isValidNavView(saved)) {
+        return saved;
+      }
+    }
+  } catch {}
+  return "home";
 }
 
 function resolveLoggedInMember(): LoggedInMemberInfo | null {
@@ -167,8 +194,8 @@ export default function App() {
   const [isAdminTeamModalOpen, setIsAdminTeamModalOpen] = useState<boolean>(false);
   const [adminTeamModalTab, setAdminTeamModalTab] = useState<"manage" | "approvals" | "roles" | "password" | "sheets">("approvals");
 
-  // Active View State: 5 Views (home | catalog | schedule | loyalty | feedback)
-  const [activeView, setActiveView] = useState<NavView>("home");
+  // Active View State: 5 Views (home | catalog | schedule | loyalty | feedback), persisted across reloads
+  const [activeView, setActiveView] = useState<NavView>(() => resolveInitialView());
 
   // Feedback & Slot Booking Modal State
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
@@ -214,6 +241,39 @@ export default function App() {
     }, 2400);
   };
 
+  // Persist active tab/view to localStorage and keep URL hash in sync across reloads
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        window.localStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, activeView);
+      }
+      if (typeof window !== "undefined" && window.history?.replaceState) {
+        const currentHash = window.location.hash;
+        const hashMap: Record<NavView, string> = {
+          home: "#utama",
+          catalog: "#katalog",
+          schedule: "#jadual",
+          loyalty: "#loyalti",
+          feedback: "#aduan",
+        };
+        const targetHash = hashMap[activeView];
+        const keepScheduleDeepLink =
+          activeView === "schedule" &&
+          (currentHash === "#section-jadual-pergerakan" || currentHash === "#schedule");
+        const keepLoyaltyDeepLink =
+          activeView === "loyalty" &&
+          (currentHash.startsWith("#loyalti?") || currentHash.startsWith("#loyalty?"));
+        if (!keepScheduleDeepLink && !keepLoyaltyDeepLink && currentHash !== targetHash) {
+          const nextUrl =
+            activeView === "home" && !currentHash
+              ? window.location.pathname + window.location.search
+              : `${window.location.pathname}${window.location.search}${targetHash}`;
+          window.history.replaceState(null, "", nextUrl);
+        }
+      }
+    } catch {}
+  }, [activeView]);
+
   // Listen to hash for direct deep-linking from Push Notifications (e.g. /#jadual)
   useEffect(() => {
     const handleHashCheck = () => {
@@ -221,7 +281,7 @@ export default function App() {
       if (hash === "#section-jadual-pergerakan" || hash === "#jadual" || hash === "#schedule") {
         setActiveView("schedule");
         window.scrollTo({ top: 0, behavior: "smooth" });
-      } else if (hash === "#loyalti" || hash === "#loyalty") {
+      } else if (hash === "#loyalti" || hash === "#loyalty" || hash.startsWith("#loyalti?") || hash.startsWith("#loyalty?")) {
         setActiveView("loyalty");
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else if (hash === "#aduan" || hash === "#feedback") {
@@ -229,6 +289,9 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else if (hash === "#katalog" || hash === "#catalog") {
         setActiveView("catalog");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (hash === "#utama" || hash === "#home") {
+        setActiveView("home");
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     };
@@ -243,6 +306,14 @@ export default function App() {
     let lastSwPushAt = 0;
 
     const handleSWMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === "NAVIGATE_VIEW") {
+        const view = event.data.view;
+        if (view === "schedule" || view === "catalog" || view === "loyalty" || view === "feedback" || view === "home") {
+          setActiveView(view);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
       if (event.data && event.data.type === "PUSH_NOTIFICATION_RECEIVED" && event.data.payload) {
         lastSwPushAt = Date.now();
         setLiveNotification({
@@ -335,6 +406,47 @@ export default function App() {
       }
       window.removeEventListener("frozen_live_notification" as any, handleCustomLiveNotification as EventListener);
       if (unsubscribeFcm) unsubscribeFcm();
+    };
+  }, []);
+
+  // Offline-capable 5-waktu Solat notification sync & scheduler
+  useEffect(() => {
+    let active = true;
+
+    const runSyncAndCheck = async () => {
+      try {
+        await syncNotiSolatData();
+      } catch {}
+      if (active) {
+        checkAndTriggerDuePrayerNotification().catch(() => {});
+      }
+    };
+
+    const runCheckOnly = () => {
+      if (active) {
+        checkAndTriggerDuePrayerNotification().catch(() => {});
+      }
+    };
+
+    runSyncAndCheck();
+    const intervalId = window.setInterval(runCheckOnly, 30000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        runCheckOnly();
+      }
+    };
+
+    window.addEventListener("focus", runCheckOnly);
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("online", runSyncAndCheck);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", runCheckOnly);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("online", runSyncAndCheck);
     };
   }, []);
 
@@ -969,14 +1081,14 @@ export default function App() {
                         ? "Koleksi All Time Promo"
                         : activePromoFilter === "seasonal"
                         ? "Koleksi Tawaran Terhad"
-                        : "Katalog Makanan Beku"}
+                        : "Katalog Makanan Sejuk Beku"}
                     </h1>
                     <p className="text-slate-500 text-sm mt-0.5">
                       {activePromoFilter === "alltime"
                         ? "Tawaran istimewa yang sentiasa tersedia untuk anda. Nikmati pilihan promosi menarik daripada FrozenBergerak."
                         : activePromoFilter === "seasonal"
                         ? "Pilihan pakej jimat dan hidangan khas perayaan seisi keluarga."
-                        : "Segar dari peti sejuk, kualiti terbaik sedia dimasak."}
+                        : "Aneka pilihan frozen, mudah dan jimat masa"}
                     </p>
                   </div>
 
@@ -1011,6 +1123,30 @@ export default function App() {
                         Padam Tapisan
                       </button>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {/* Active Refresh Indicator Pill when Segar Semula is pressed */}
+              {isRefreshing && !loading && (
+                <div className="flex justify-center sm:justify-start">
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-amber-200 shadow-xs overflow-visible"
+                  >
+                    <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.25s]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:-0.12s]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" />
+                    </span>
+                    <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                      Menyediakan katalog...
+                    </span>
+                    <Sun
+                      className="w-4 h-4 text-amber-500 fill-amber-300 shrink-0"
+                      strokeWidth={2.4}
+                      aria-hidden="true"
+                    />
                   </div>
                 </div>
               )}
@@ -1074,11 +1210,28 @@ export default function App() {
 
               {/* Loading State */}
               {loading && (
-                <div className="py-24 text-center space-y-4">
+                <div className="py-20 text-center space-y-4">
                   <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-sm font-semibold text-slate-600">
-                    Memuatkan produk terkini FrozenBergerak...
-                  </p>
+                  <div className="flex justify-center">
+                    <div
+                      role="status"
+                      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-sky-200/80 shadow-xs overflow-visible"
+                    >
+                      <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.25s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:-0.12s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" />
+                      </span>
+                      <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                        Menyediakan katalog...
+                      </span>
+                      <Sun
+                        className="w-4 h-4 text-amber-500 fill-amber-300 shrink-0"
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 

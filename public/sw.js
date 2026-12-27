@@ -3,9 +3,9 @@
  * Version: 2.4.0 (Unified 2-Spreadsheet Live Sync + AKSES TEAM Access Control)
  */
 
-const CACHE_NAME = 'frozenbergerak-static-v33';
-const DATA_CACHE_NAME = 'frozenbergerak-data-v33';
-const IMAGE_CACHE_NAME = 'frozenbergerak-images-v33';
+const CACHE_NAME = 'frozenbergerak-static-v35';
+const DATA_CACHE_NAME = 'frozenbergerak-data-v35';
+const IMAGE_CACHE_NAME = 'frozenbergerak-images-v35';
 
 const STATIC_ASSETS = [
   '/',
@@ -38,7 +38,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keyList) => {
       return Promise.all(
         keyList.map((key) => {
-          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME && key !== IMAGE_CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME && key !== IMAGE_CACHE_NAME && !key.includes('notisolat')) {
             console.log('SW deleting outdated cache:', key);
             return caches.delete(key);
           }
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.tsx') ||
     url.pathname.endsWith('.ts') ||
     url.pathname.startsWith('/api/schedule') ||
+    url.pathname.startsWith('/api/stamp') ||
     url.hostname.includes('script.google.com') ||
     url.hostname.includes('script.googleusercontent.com') ||
     url.hostname.includes('docs.google.com') ||
@@ -298,14 +299,24 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   const targetUrl = (event.notification.data && event.notification.data.url) || '/#section-jadual-pergerakan';
+  const view = targetUrl.includes('katalog') || targetUrl.includes('catalog')
+    ? 'catalog'
+    : targetUrl.includes('loyalti') || targetUrl.includes('loyalty')
+    ? 'loyalty'
+    : targetUrl.includes('aduan') || targetUrl.includes('feedback')
+    ? 'feedback'
+    : 'schedule';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // If a window is already open, focus it and navigate
+      // If a window is already open, focus it and navigate directly to Jadual
       for (const client of clientList) {
         if (client.url && 'focus' in client) {
+          try {
+            client.postMessage({ type: 'NAVIGATE_VIEW', view, url: targetUrl });
+          } catch {}
           if ('navigate' in client) {
-            client.navigate(targetUrl);
+            client.navigate(targetUrl).catch(() => {});
           }
           return client.focus();
         }

@@ -94,12 +94,23 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = (event.notification.data && event.notification.data.url) || '/#section-jadual-pergerakan';
+  const view = targetUrl.includes('katalog') || targetUrl.includes('catalog')
+    ? 'catalog'
+    : targetUrl.includes('loyalti') || targetUrl.includes('loyalty')
+    ? 'loyalty'
+    : targetUrl.includes('aduan') || targetUrl.includes('feedback')
+    ? 'feedback'
+    : 'schedule';
+
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if (client.url && 'focus' in client) {
+          try {
+            client.postMessage({ type: 'NAVIGATE_VIEW', view, url: targetUrl });
+          } catch {}
           if ('navigate' in client) {
-            client.navigate(targetUrl);
+            client.navigate(targetUrl).catch(() => {});
           }
           return client.focus();
         }

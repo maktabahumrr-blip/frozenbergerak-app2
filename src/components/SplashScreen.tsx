@@ -1,4 +1,5 @@
 import React from "react";
+import { Sun } from "lucide-react";
 
 interface SplashScreenProps {
   isVisible: boolean;
@@ -108,16 +109,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isVisible, isFadingO
             Segar Sejuk Beku Terus Ke Pintu Anda
           </p>
 
-          {/* Compact Loading Dots */}
-          <div className="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-sky-100 shadow-2xs">
-            <span className="flex items-center gap-1" aria-hidden="true">
+          {/* Compact Loading Pill with Clear Sun Icon */}
+          <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 border border-sky-200/80 shadow-xs max-w-full overflow-visible">
+            <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:-0.25s]" />
               <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce [animation-delay:-0.12s]" />
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" />
             </span>
-            <span className="text-[11px] sm:text-xs font-bold text-slate-600">
+            <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
               Menyediakan katalog...
             </span>
+            <Sun
+              className="w-4 h-4 text-amber-500 fill-amber-300 shrink-0"
+              strokeWidth={2.4}
+              aria-hidden="true"
+            />
           </div>
         </div>
       </div>

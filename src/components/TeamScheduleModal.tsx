@@ -28,6 +28,7 @@ import {
   Flame,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   Search
 } from "lucide-react";
 import { ScheduleItem, AuthUser } from "../types";
@@ -52,7 +53,17 @@ import {
   parseScheduleDate,
   prunePastSchedules
 } from "../utils/scheduleDateHelper";
-import { COVERAGE_AREA_FULL_NAMES } from "../data/deliveryAgents";
+import {
+  COVERAGE_AREA_FULL_NAMES,
+  COVERAGE_AREAS_UPDATED_EVENT,
+  CUSTOM_COVERAGE_AREAS_STORAGE_KEY,
+  CustomCoverageAreaRecord,
+  loadCustomCoverageAreasFromStorage,
+  persistCustomCoverageAreaToServer,
+  saveCustomCoverageAreasToStorage,
+  sortAreaNamesAlphabetically,
+  syncCustomCoverageAreasFromServer,
+} from "../data/deliveryAgents";
 
 export const TEAM_NAME_OPTIONS = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
 
@@ -153,6 +164,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
   const [date, setDate] = useState<string>("");
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [areaFilterQuery, setAreaFilterQuery] = useState<string>("");
+  const [customAreas, setCustomAreas] = useState<CustomCoverageAreaRecord[]>(() =>
+    loadCustomCoverageAreasFromStorage()
+  );
+  const [newAreaName, setNewAreaName] = useState<string>("");
+  const [newAreaTeams, setNewAreaTeams] = useState<string[]>([]);
+  const [newAreaError, setNewAreaError] = useState<string>("");
+  const [newAreaSuccess, setNewAreaSuccess] = useState<string>("");
+  const [isAddCustomAreaOpen, setIsAddCustomAreaOpen] = useState<boolean>(false);
   const [status, setStatus] = useState<"Akan Datang" | "Sedang Bergerak" | "Selesai">("Sedang Bergerak");
   const [sendPushNotification, setSendPushNotification] = useState<boolean>(true);
 
@@ -196,17 +215,121 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
     return getTodayAndUpcomingSchedules(allSchedules, new Date(), MAX_ACTIVE_SCHEDULES);
   }, [allSchedules, todayKey]);
 
-  // Filtered area options for tick grid
+  useEffect(() => {
+    const refreshCustomAreas = () => {
+      setCustomAreas(loadCustomCoverageAreasFromStorage());
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === CUSTOM_COVERAGE_AREAS_STORAGE_KEY) {
+        refreshCustomAreas();
+      }
+    };
+    window.addEventListener(COVERAGE_AREAS_UPDATED_EVENT, refreshCustomAreas);
+    window.addEventListener("storage", handleStorage);
+    void syncCustomCoverageAreasFromServer();
+
+    return () => {
+      window.removeEventListener(COVERAGE_AREAS_UPDATED_EVENT, refreshCustomAreas);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  const allKnownCoverageAreas = useMemo(() => {
+    const seen = new Set(COVERAGE_AREA_OPTIONS.map((a) => a.toLowerCase()));
+    const extraSaved = customAreas
+      .map((c) => c.name.trim())
+      .filter((name) => {
+        const lower = name.toLowerCase();
+        if (!lower || seen.has(lower)) return false;
+        seen.add(lower);
+        return true;
+      });
+    return sortAreaNamesAlphabetically([...COVERAGE_AREA_OPTIONS, ...extraSaved]);
+  }, [customAreas]);
+
+  // Filtered area options for single-column list (strictly sorted A-Z)
   const filteredCoverageAreas = useMemo(() => {
     const q = areaFilterQuery.trim().toLowerCase();
     // Include any non-standard area from currently edited schedule so it isn't lost
-    const extraCustom = selectedAreas.filter(
-      (a) => !(COVERAGE_AREA_OPTIONS as readonly string[]).includes(a)
-    );
-    const combined = [...COVERAGE_AREA_OPTIONS, ...extraCustom];
+    const knownLower = new Set(allKnownCoverageAreas.map((a) => a.toLowerCase()));
+    const extraCustom = selectedAreas.filter((a) => !knownLower.has(a.toLowerCase()));
+    const combined = sortAreaNamesAlphabetically([...allKnownCoverageAreas, ...extraCustom]);
     if (!q) return combined;
     return combined.filter((area) => area.toLowerCase().includes(q));
-  }, [areaFilterQuery, selectedAreas]);
+  }, [areaFilterQuery, selectedAreas, allKnownCoverageAreas]);
+
+  const toggleNewAreaTeam = (team: string) => {
+    setNewAreaError("");
+    setNewAreaSuccess("");
+    setNewAreaTeams((prev) =>
+      prev.includes(team) ? prev.filter((item) => item !== team) : [...prev, team]
+    );
+  };
+
+  const handleAddCustomArea = () => {
+    const cleanName = newAreaName.trim();
+    setNewAreaError("");
+    setNewAreaSuccess("");
+
+    if (!cleanName) {
+      setNewAreaError("Sila taip nama kawasan baru terlebih dahulu.");
+      return;
+    }
+    if (newAreaTeams.length === 0) {
+      setNewAreaError("Sila pilih sekurang-kurangnya satu nama team yang in-charge.");
+      return;
+    }
+
+    const orderedTeams = TEAM_NAME_OPTIONS.filter((t) => newAreaTeams.includes(t));
+    const lowerNew = cleanName.toLowerCase();
+
+    const existingBuiltIn = COVERAGE_AREA_OPTIONS.find(
+      (opt) => opt.toLowerCase() === lowerNew
+    );
+
+    if (existingBuiltIn) {
+      setSelectedAreas((prev) =>
+        prev.includes(existingBuiltIn) ? prev : [...prev, existingBuiltIn]
+      );
+      setSelectedTeams((prev) => Array.from(new Set([...prev, ...orderedTeams])));
+      setAreaFilterQuery("");
+      setNewAreaName("");
+      setNewAreaTeams([]);
+      setNewAreaSuccess(
+        `Kawasan "${existingBuiltIn}" sudah ada dalam senarai dan telah disertakan dalam jadual.`
+      );
+      return;
+    }
+
+    const existingCustom = customAreas.find((c) => c.name.toLowerCase() === lowerNew);
+    const targetName = existingCustom ? existingCustom.name : cleanName;
+
+    const updatedCustomAreas: CustomCoverageAreaRecord[] = existingCustom
+      ? customAreas.map((c) =>
+          c.name.toLowerCase() === lowerNew ? { name: c.name, teams: orderedTeams } : c
+        )
+      : [...customAreas, { name: targetName, teams: orderedTeams }];
+
+    saveCustomCoverageAreasToStorage(updatedCustomAreas);
+    setCustomAreas(loadCustomCoverageAreasFromStorage());
+
+    const activeToken =
+      authToken ||
+      (typeof window !== "undefined" ? localStorage.getItem("fb_auth_token") || "" : "");
+    void persistCustomCoverageAreaToServer(
+      { name: targetName, teams: orderedTeams },
+      activeToken
+    );
+
+    setSelectedAreas((prev) => (prev.includes(targetName) ? prev : [...prev, targetName]));
+    setSelectedTeams((prev) => Array.from(new Set([...prev, ...orderedTeams])));
+    setAreaFilterQuery("");
+    setNewAreaName("");
+    setNewAreaTeams([]);
+    setNewAreaSuccess(
+      `Kawasan "${targetName}" (${orderedTeams.join(" & ")}) berjaya ditambah & disertakan dalam jadual.`
+    );
+  };
 
   const todayIso = getLocalTodayIso();
 
@@ -423,16 +546,22 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
     "seri kembangan": "Seri Kembangan, Selangor",
     "alam damai": "Alam Damai, Kuala Lumpur",
     "alam idaman": "Alam Idaman, Selangor",
+    ampang: "Ampang, Kuala Lumpur / Selangor",
+    balakong: "Balakong, Selangor",
     bangi: "Bangi, Selangor",
     banting: "Banting, Selangor",
     "bukit jelutong": "Bukit Jelutong, Selangor",
     "bukit mahkota": "Bukit Mahkota, Selangor",
     cheras: "Cheras, Kuala Lumpur / Selangor",
     cyberjaya: "Cyberjaya, Selangor",
+    damansara: "Damansara, Selangor",
     "denai alam": "Denai Alam, Selangor",
     dengkil: "Dengkil, Selangor",
+    elmina: "Elmina, Selangor",
+    gombak: "Gombak, Selangor",
     jenderam: "Jenderam, Selangor",
     kajang: "Kajang, Selangor",
+    "kelana jaya": "Kelana Jaya, Selangor",
     klang: "Klang, Selangor",
     "kota warisan": "Kota Warisan, Selangor",
     "kuala lumpur": "Kuala Lumpur",
@@ -440,6 +569,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
     lestari: "Lestari, Selangor",
     nilai: "Nilai, Negeri Sembilan",
     "olak lempit": "Olak Lempit, Selangor",
+    "petaling jaya": "Petaling Jaya, Selangor",
     puchong: "Puchong, Selangor",
     "putra heights": "Putra Heights, Selangor",
     putrajaya: "Putrajaya",
@@ -448,6 +578,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
     serdang: "Serdang, Selangor",
     seremban: "Seremban, Negeri Sembilan",
     "shah alam": "Shah Alam, Selangor",
+    "subang jaya": "Subang Jaya, Selangor",
     "teluk panglima garang": "Teluk Panglima Garang, Selangor",
     usj: "USJ, Selangor",
   };
@@ -460,10 +591,10 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
       .map((s) => s.trim())
       .filter(Boolean);
     const matched: string[] = [];
-    const sortedCanonical = [...COVERAGE_AREA_OPTIONS].sort((a, b) => b.length - a.length);
+    const sortedCanonical = [...allKnownCoverageAreas].sort((a, b) => b.length - a.length);
 
     primarySegments.forEach((segment) => {
-      const exactCanonical = COVERAGE_AREA_OPTIONS.find(
+      const exactCanonical = allKnownCoverageAreas.find(
         (opt) => opt.toLowerCase() === segment.toLowerCase()
       );
       if (exactCanonical) {
@@ -499,7 +630,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
           matched.push(aliasTarget);
           return;
         }
-        const canonical = COVERAGE_AREA_OPTIONS.find((opt) => opt.toLowerCase() === lowerTok);
+        const canonical = allKnownCoverageAreas.find((opt) => opt.toLowerCase() === lowerTok);
         matched.push(canonical || tok);
       });
     });
@@ -510,6 +641,11 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
   const populateFormWithSchedule = (item?: ScheduleItem | null) => {
     setManageStep(1);
     setAreaFilterQuery("");
+    setNewAreaName("");
+    setNewAreaTeams([]);
+    setNewAreaError("");
+    setNewAreaSuccess("");
+    setIsAddCustomAreaOpen(false);
     if (item) {
       setSelectedId(item.id);
       setCustomId(item.id);
@@ -1544,8 +1680,11 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
     try {
       const webAppResult = await postToGoogleAppsScript(webAppPayload);
 
-      const notifTitle = "FrozenBergerak 📍 Jadual Pergerakan Dikemaskini";
-      const notifBody = `${finalTeam ? `${finalTeam}: ` : ""}Pergerakan di ${finalLocations} (${finalDate}).`;
+      const isMovingNow = finalStatus.toLowerCase().includes("sedang") || finalStatus.toLowerCase().includes("bergerak");
+      const notifTitle = isMovingNow
+        ? "FrozenBergerak 🚗 Sedang Bergerak!"
+        : `FrozenBergerak 📍 Jadual Pergerakan ${selectedId ? "Dikemaskini" : "Baharu"}`;
+      const notifBody = `${finalTeam ? `${finalTeam} (${finalStatus}): ` : ""}${finalLocations} (${finalDate}${finalTime ? ` • ${finalTime}` : ""}).`;
 
       if (sendPushNotification && typeof window !== "undefined") {
         window.dispatchEvent(
@@ -1636,6 +1775,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
       // 3. Call Netlify Function (and Express mirror route) to send FCM Push Notifications
       let pushNotifSummary = "";
       if (sendPushNotification) {
+        let netlifyPushHandled = false;
         try {
           const notifRes = await fetch("/.netlify/functions/send-schedule-notif", {
             method: "POST",
@@ -1649,10 +1789,13 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
               date: finalDate,
               status: finalStatus,
               locations: finalLocations,
-              isUpdate: Boolean(selectedId)
+              isUpdate: Boolean(selectedId),
+              title: notifTitle,
+              body: notifBody
             })
           });
           if (notifRes.ok) {
+            netlifyPushHandled = true;
             const notifData = await safeParseJson(notifRes);
             if (notifData?.sent > 0) {
               pushNotifSummary = ` Notifikasi dihantar ke ${notifData.sent} peranti.`;
@@ -1660,9 +1803,40 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
           }
         } catch (pushErr) {
           console.warn("[FCM] Schedule push trigger note (non-fatal):", pushErr);
-        } finally {
-          fetchSubscriberCount(token).catch(() => {});
         }
+
+        if (!netlifyPushHandled) {
+          try {
+            const fallbackRes = await fetch("/api/schedule/update", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {})
+              },
+              body: JSON.stringify({
+                id: scheduleId,
+                teamName: finalTeam,
+                date: finalDate,
+                timeSlot: finalTime,
+                locations: finalLocations,
+                notes: finalNotes,
+                status: finalStatus,
+                sendPushNotification: true,
+                customNotificationTitle: notifTitle,
+                customNotificationBody: notifBody,
+                token
+              })
+            });
+            if (fallbackRes.ok) {
+              const fbData = await safeParseJson(fallbackRes);
+              if (fbData?.pushResult?.sent > 0) {
+                pushNotifSummary = ` Notifikasi dihantar ke ${fbData.pushResult.sent} peranti.`;
+              }
+            }
+          } catch {}
+        }
+
+        fetchSubscriberCount(token).catch(() => {});
       }
 
       if (scheduleSavedOk) {
@@ -2609,7 +2783,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setSelectedAreas([...COVERAGE_AREA_OPTIONS])}
+                          onClick={() => setSelectedAreas([...allKnownCoverageAreas])}
                           className="px-3 py-1.5 bg-white hover:bg-blue-50 border border-slate-200 text-blue-700 rounded-xl text-[13px] font-bold transition-colors cursor-pointer"
                         >
                           Pilih Semua
@@ -2638,8 +2812,8 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       />
                     </div>
 
-                    {/* Scrollable Area Tick Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1 py-0.5">
+                    {/* Scrollable Single-Column Area List (Nama Kawasan Sahaja) */}
+                    <div className="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1 py-0.5">
                       {filteredCoverageAreas.map((area) => {
                         const isTicked = selectedAreas.includes(area);
                         return (
@@ -2647,30 +2821,142 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             key={area}
                             type="button"
                             onClick={() => toggleAreaOption(area)}
-                            className={`px-3 py-2.5 rounded-xl text-sm font-semibold border text-left transition-all flex items-center gap-2 cursor-pointer ${
+                            className={`w-full px-3.5 py-3 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
                               isTicked
-                                ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                                : "bg-white text-slate-800 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
+                                ? "bg-blue-50/90 border-blue-500 ring-1 ring-blue-500/20 shadow-xs"
+                                : "bg-white border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
                             }`}
                           >
+                            <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 whitespace-normal break-words leading-snug">
+                              {area}
+                            </span>
+
                             <span
-                              className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                                 isTicked
-                                  ? "bg-white text-emerald-600 border-white"
-                                  : "bg-slate-50 border-slate-300 text-transparent"
+                                  ? "bg-blue-600 text-white"
+                                  : "border border-slate-300 bg-white"
                               }`}
                             >
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </span>
-                            <span className="whitespace-normal break-words leading-snug">
-                              {area}
+                              {isTicked && <Check className="w-3 h-3 stroke-[3]" />}
                             </span>
                           </button>
                         );
                       })}
                       {filteredCoverageAreas.length === 0 && (
-                        <div className="col-span-full py-4 text-center text-sm text-slate-500">
+                        <div className="py-5 text-center text-sm text-slate-500">
                           Tiada kawasan sepadan dengan tapisan anda.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Ruang Tambahan (Boleh Dilipat/Buka): Tambah Kawasan Baru */}
+                    <div className="bg-white rounded-2xl border border-blue-200 overflow-hidden">
+                      <button
+                        id="toggle-add-custom-area-btn"
+                        type="button"
+                        onClick={() => setIsAddCustomAreaOpen((prev) => !prev)}
+                        aria-expanded={isAddCustomAreaOpen}
+                        className="w-full min-h-[46px] px-4 py-2.5 bg-white hover:bg-blue-50/70 flex items-center justify-between gap-2 text-blue-800 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                          <span>+ Tambah Kawasan Baru</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-blue-600 shrink-0 transition-transform ${
+                            isAddCustomAreaOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {isAddCustomAreaOpen && (
+                        <div className="px-4 pb-4 pt-3 border-t border-blue-100 space-y-3">
+                          <div>
+                            <label
+                              htmlFor="new-coverage-area-name"
+                              className="block text-xs font-bold text-slate-700 mb-1"
+                            >
+                              Nama Kawasan Baru:
+                            </label>
+                            <input
+                              id="new-coverage-area-name"
+                              type="text"
+                              value={newAreaName}
+                              onChange={(e) => {
+                                setNewAreaName(e.target.value);
+                                if (newAreaError) setNewAreaError("");
+                                if (newAreaSuccess) setNewAreaSuccess("");
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleAddCustomArea();
+                                }
+                              }}
+                              placeholder="Taip nama kawasan baru (cth: Rawang, Selangor)..."
+                              className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-blue-600 rounded-xl text-sm font-medium text-slate-900 placeholder:text-[13px] focus:ring-2 focus:ring-blue-500/20 outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="block text-xs font-bold text-slate-700 mb-1.5">
+                              Team In-Charge (Pilih satu atau lebih):
+                            </span>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {TEAM_NAME_OPTIONS.map((member) => {
+                                const checked = newAreaTeams.includes(member);
+                                return (
+                                  <label
+                                    key={`new-area-team-${member}`}
+                                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all select-none ${
+                                      checked
+                                        ? "bg-blue-50 border-blue-500 text-blue-900 shadow-2xs"
+                                        : "bg-white border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-blue-50/40"
+                                    }`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={() => toggleNewAreaTeam(member)}
+                                      className="w-4 h-4 rounded border-slate-300 text-blue-600 accent-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                                    />
+                                    <span>{member}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {newAreaError && (
+                            <div
+                              role="alert"
+                              className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2"
+                            >
+                              <AlertCircle className="w-4 h-4 shrink-0" />
+                              <span>{newAreaError}</span>
+                            </div>
+                          )}
+
+                          {newAreaSuccess && (
+                            <div
+                              role="status"
+                              className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold flex items-center gap-2"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                              <span>{newAreaSuccess}</span>
+                            </div>
+                          )}
+
+                          <button
+                            id="add-new-coverage-area-btn"
+                            type="button"
+                            onClick={handleAddCustomArea}
+                            className="w-full min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4 shrink-0" />
+                            <span>Tambah Kawasan &amp; Sertakan Dalam Jadual</span>
+                          </button>
                         </div>
                       )}
                     </div>
