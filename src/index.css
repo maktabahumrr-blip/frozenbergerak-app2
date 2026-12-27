@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+:root {
+  --ocean-primary: #0B3D91;
+  --ocean-secondary: #3BA7F2;
+  --ocean-accent: #7FE7D6;
+  --ocean-bg: #E8F6FF;
+}
+
 @layer base {
   html,
   body {
@@ -8,10 +15,12 @@
     touch-action: pan-x pan-y;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    background-color: #E8F6FF;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #0F2744;
   }
 
   button,

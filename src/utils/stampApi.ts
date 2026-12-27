@@ -271,7 +271,7 @@ async function parseJsonSafe(res: Response): Promise<any> {
 export async function semakStamp(rawPhone: string): Promise<StampCustomerRecord> {
   const normalizedPhone = normalizeMalaysianPhone(rawPhone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah. Contoh: 6012345678.");
+    throw new Error("Format nombor telefon tidak sah. Contoh: 60123456789.");
   }
 
   const res = await fetch(`/api/stamp/semak?phone=${encodeURIComponent(normalizedPhone)}`, {
@@ -381,7 +381,7 @@ export async function tambahStamp(
 ): Promise<StampMutationResult> {
   const normalizedPhone = normalizeMalaysianPhone(payload.phone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah. Contoh: 6012345678.");
+    throw new Error("Format nombor telefon tidak sah. Contoh: 60123456789.");
   }
 
   const res = await fetch("/api/stamp/tambah", {

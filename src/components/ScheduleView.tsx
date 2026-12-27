@@ -11,7 +11,6 @@ import {
   Send, 
   MessageSquareQuote, 
   RefreshCw,
-  Truck,
   ShieldCheck,
   AlertCircle,
   MessageCircle,
@@ -268,13 +267,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   return (
     <div id="schedule-view-container" className="w-full max-w-4xl mx-auto min-w-0 space-y-4 pb-8">
       {/* Compact Modern Header Bar with Inline Akses Pasukan */}
-      <div className="bg-gradient-to-r from-blue-900 via-blue-950 to-slate-900 text-white rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm border border-blue-800/40 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_6px_18px_rgba(11,61,145,0.14)] border border-[#3BA7F2]/30 relative overflow-hidden">
         <div className="relative z-10 flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-xs border border-blue-300/25 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-blue-100">
-              <Truck className="w-3 h-3 text-blue-300 shrink-0" />
-              <span className="truncate">Penghantaran Terus Ke Pintu Rumah</span>
-            </div>
+          <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
               Jadual Pergerakan
             </h1>
@@ -287,10 +282,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               setEditingSchedule(null);
               setIsTeamModalOpen(true);
             }}
-            className="px-3.5 py-2 bg-white/95 hover:bg-white text-blue-950 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm border border-white/40 transition-all active:scale-95 shrink-0 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm border border-white/60 transition-all active:scale-[0.98] shrink-0 cursor-pointer"
             title="Akses khas Pasukan & Pentadbir"
           >
-            <Lock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <Lock className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0" />
             <span>Akses Team</span>
           </button>
         </div>
@@ -299,23 +294,23 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       {/* Compact Push Notification Card */}
       <div className={`px-4 py-3 rounded-2xl border transition-all ${
         isPushSubscribed 
-          ? "bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200" 
-          : "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200"
+          ? "bg-white border-[#7FE7D6] shadow-[0_2px_10px_rgba(11,61,145,0.05)]" 
+          : "bg-[#E8F6FF]/85 border-[#3BA7F2]/25 shadow-[0_2px_10px_rgba(11,61,145,0.04)]"
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0">
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-              isPushSubscribed ? "bg-emerald-600 text-white" : "bg-blue-600 text-white"
+              isPushSubscribed ? "bg-[#0B3D91] text-[#7FE7D6]" : "bg-[#0B3D91] text-white"
             }`}>
               {isPushSubscribed ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-xs sm:text-sm text-slate-900">
+                <span className="font-bold text-xs sm:text-sm text-[#0B3D91]">
                   {isPushSubscribed ? "Notifikasi Telefon Aktif" : "Notifikasi Jadual Telefon"}
                 </span>
                 {isPushSubscribed && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#7FE7D6]/35 text-[#0B3D91] border border-[#7FE7D6]">
                     PWA Push
                   </span>
                 )}
@@ -333,16 +328,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   type="button"
                   onClick={handleQuickTest}
                   disabled={isTestingPush}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 bg-[#0B3D91] hover:bg-[#093278] text-white text-xs font-bold rounded-xl shadow-2xs transition-all active:scale-[0.98] flex items-center gap-1.5 cursor-pointer"
                   title="Hantar notifikasi ujian ke telefon ini sekarang"
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 text-[#7FE7D6]" />
                   <span>{isTestingPush ? "Menguji..." : "Uji Notifikasi"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsNotificationModalOpen(true)}
-                  className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border border-[#3BA7F2]/30 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer active:scale-[0.98]"
                 >
                   Urus
                 </button>
@@ -353,15 +348,15 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   type="button"
                   onClick={handleQuickSubscribe}
                   disabled={isSubscribing}
-                  className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                  className="px-3.5 py-2 bg-[#0B3D91] hover:bg-[#093278] text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-[0.98] flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
                 >
-                  <Bell className="w-3.5 h-3.5" />
+                  <Bell className="w-3.5 h-3.5 text-[#7FE7D6]" />
                   <span>{isSubscribing ? "Mengaktifkan..." : "Aktifkan Notifikasi"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsNotificationModalOpen(true)}
-                  className="px-3 py-2 bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  className="px-3 py-2 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/30 text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer active:scale-[0.98]"
                 >
                   Tetapan
                 </button>
@@ -646,7 +641,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                               agents: matchedAgents,
                             })
                           }
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#3BA7F2] hover:bg-[#0B3D91] active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0 fill-current" />
                           <span>WhatsApp Pasukan</span>
@@ -657,7 +652,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           href={primaryWaHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#3BA7F2] hover:bg-[#0B3D91] active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0 fill-current" />
                           <span>{`WhatsApp ${primaryAgentDisplay}`}</span>
@@ -699,9 +694,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             id="schedule-book-slot-btn"
             type="button"
             onClick={() => setIsSlotBookingOpen(true)}
-            className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+            className="w-full py-3.5 px-4 bg-[#0B3D91] hover:bg-[#3BA7F2] active:scale-[0.98] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_6px_16px_rgba(11,61,145,0.18)] cursor-pointer"
           >
-            <MessageSquareQuote className="w-4 h-4 shrink-0" />
+            <MessageSquareQuote className="w-4 h-4 text-[#7FE7D6] shrink-0" />
             <span>Tempah Slot Kawasan / Chat WhatsApp Pasukan</span>
           </button>
         </div>
@@ -770,12 +765,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-5 py-4 flex items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-5 py-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-bold text-base tracking-tight">
                   Pilih Ahli untuk WhatsApp
                 </h3>
-                <p className="text-xs text-emerald-100 truncate mt-0.5">
+                <p className="text-xs text-[#E8F6FF] truncate mt-0.5">
                   {whatsappPicker.item.date}
                   {whatsappPicker.resolvedTeamName ? ` • ${whatsappPicker.resolvedTeamName}` : ""}
                 </p>
@@ -783,7 +778,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWhatsappPicker(null)}
-                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-full text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
                 aria-label="Tutup pilihan WhatsApp"
               >
                 <X className="w-5 h-5" />
@@ -791,11 +786,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
 
             <div className="p-4 sm:p-5 space-y-3">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 leading-relaxed">
-                <span className="block text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">
+              <div className="p-3 bg-[#E8F6FF]/60 border border-[#3BA7F2]/25 rounded-xl text-xs text-slate-700 leading-relaxed">
+                <span className="block text-[10px] font-bold uppercase text-[#0B3D91]/60 tracking-wider mb-1">
                   Laluan Jadual Dipilih
                 </span>
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-[#0F2744]">
                   {whatsappPicker.item.locations || "Kawasan Perkhidmatan"}
                 </span>
               </div>
@@ -821,22 +816,22 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setWhatsappPicker(null)}
-                      className="w-full p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 group flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer"
+                      className="w-full p-3.5 rounded-2xl border border-[#3BA7F2]/25 bg-[#E8F6FF]/55 hover:bg-[#0B3D91] hover:text-white hover:border-[#0B3D91] group flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-600 group-hover:bg-white text-white group-hover:text-emerald-700 flex items-center justify-center shrink-0 transition-colors">
+                        <div className="w-9 h-9 rounded-xl bg-[#0B3D91] group-hover:bg-white text-white group-hover:text-[#0B3D91] flex items-center justify-center shrink-0 transition-colors">
                           <MessageCircle className="w-4 h-4 fill-current" />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-sm text-slate-900 group-hover:text-white">
+                          <div className="font-bold text-sm text-[#0F2744] group-hover:text-white">
                             {`WhatsApp ${agentDisplay}`}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-500 group-hover:text-emerald-100">
+                          <div className="text-[11px] font-mono text-slate-500 group-hover:text-[#E8F6FF]">
                             +{agent.phone}
                           </div>
                         </div>
                       </div>
-                      <ExternalLink className="w-4 h-4 text-emerald-700 group-hover:text-white shrink-0" />
+                      <ExternalLink className="w-4 h-4 text-[#0B3D91] group-hover:text-[#7FE7D6] shrink-0" />
                     </a>
                   );
                 })}

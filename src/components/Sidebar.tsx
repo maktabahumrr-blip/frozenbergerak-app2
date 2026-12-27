@@ -1,15 +1,14 @@
 import React from "react";
-import { 
-  Flame, 
-  Cookie, 
-  Soup, 
-  Utensils, 
-  Fish, 
-  Grid, 
-  Sparkles, 
+import {
+  Flame,
+  Cookie,
+  Soup,
+  Utensils,
+  Fish,
+  Grid,
+  Sparkles,
   CheckCircle2,
   Sun,
-  Tag
 } from "lucide-react";
 import { Category } from "../types";
 
@@ -24,20 +23,21 @@ interface SidebarProps {
   onSelectPromoFilter?: (filter: "alltime" | "seasonal" | null) => void;
 }
 
-const getCategoryIcon = (iconName: string) => {
+const getCategoryIcon = (iconName: string, isActive: boolean) => {
+  const iconClass = `w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-[#0B3D91]"}`;
   switch (iconName) {
     case "Flame":
-      return <Flame className="w-4 h-4 text-blue-500" />;
+      return <Flame className={iconClass} />;
     case "Cookie":
-      return <Cookie className="w-4 h-4 text-orange-500" />;
+      return <Cookie className={iconClass} />;
     case "Soup":
-      return <Soup className="w-4 h-4 text-sky-500" />;
+      return <Soup className={iconClass} />;
     case "Utensils":
-      return <Utensils className="w-4 h-4 text-indigo-500" />;
+      return <Utensils className={iconClass} />;
     case "Fish":
-      return <Fish className="w-4 h-4 text-emerald-500" />;
+      return <Fish className={iconClass} />;
     default:
-      return <Grid className="w-4 h-4 text-slate-500" />;
+      return <Grid className={iconClass} />;
   }
 };
 
@@ -51,161 +51,191 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activePromoFilter,
   onSelectPromoFilter,
 }) => {
+  const handleSelectNormalCategory = (catId: string) => {
+    if (showPopularOnly) onTogglePopularOnly();
+    if (onSelectPromoFilter) onSelectPromoFilter(null);
+    onSelectCategory(catId);
+  };
+
   return (
-    <aside id="sleek-sidebar" className="w-64 bg-white border-r border-slate-200 p-6 hidden lg:flex flex-col gap-6 shrink-0">
-      
-      {/* Promosi Khas Section */}
+    <aside
+      id="sleek-sidebar"
+      aria-label="Navigasi Kategori Katalog"
+      className="w-[88px] sm:w-[136px] md:w-48 lg:w-60 shrink-0 sticky top-16 sm:top-20 self-start max-h-[calc(100dvh-8.25rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain bg-[#E8F6FF]/85 border-r border-[#3BA7F2]/20 flex flex-col scrollbar-none select-none"
+    >
+      {/* Promo Shortcuts (Compact on mobile, labeled on desktop) */}
       {onSelectPromoFilter && (
-        <div>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
+        <div className="p-1.5 sm:p-2.5 lg:p-3.5 border-b border-[#3BA7F2]/20 space-y-1.5">
+          <h3 className="hidden lg:block text-[11px] font-bold text-[#0B3D91]/60 uppercase tracking-wider px-1 mb-1">
             Promosi Khas
           </h3>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              id="sidebar-alltime-promo-filter"
-              onClick={() => {
-                if (activePromoFilter === "alltime") {
-                  onSelectPromoFilter(null);
-                } else {
-                  onSelectPromoFilter("alltime");
-                }
-              }}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition-colors text-left cursor-pointer ${
-                activePromoFilter === "alltime"
-                  ? "bg-rose-600 text-white shadow-xs"
-                  : "bg-rose-50/70 text-rose-700 hover:bg-rose-100/80 border border-rose-200/60"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Flame className={`w-4 h-4 ${activePromoFilter === "alltime" ? "text-white" : "text-rose-600"}`} />
-                <span>🔥 All Time Promo</span>
-              </div>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
-                activePromoFilter === "alltime" ? "bg-rose-800 text-white" : "bg-rose-200 text-rose-800"
-              }`}>
-                HOT
-              </span>
-            </button>
 
-            <button
-              type="button"
-              id="sidebar-seasonal-promo-filter"
-              onClick={() => {
-                if (activePromoFilter === "seasonal") {
-                  onSelectPromoFilter(null);
-                } else {
-                  onSelectPromoFilter("seasonal");
-                }
-              }}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl font-bold text-sm transition-colors text-left cursor-pointer ${
-                activePromoFilter === "seasonal"
-                  ? "bg-amber-500 text-white shadow-xs"
-                  : "bg-amber-50/70 text-amber-800 hover:bg-amber-100/80 border border-amber-200/60"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Sun className={`w-4 h-4 ${activePromoFilter === "seasonal" ? "text-white" : "text-amber-600"}`} />
-                <span>✨ PROMOSI BERMUSIM</span>
-              </div>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
-                activePromoFilter === "seasonal" ? "bg-amber-700 text-white" : "bg-amber-200 text-amber-900"
-              }`}>
-                NEW
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Kategori Utama Section */}
-      <div>
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
-          Kategori Produk
-        </h3>
-        
-        <div className="flex flex-col gap-1.5">
-          {(categories || [])?.map((cat) => {
-            if (!cat) return null;
-            const catId = cat?.id || "";
-            const catName = cat?.name || "Kategori";
-            const isActive = activeCategoryId === catId && !showPopularOnly && !activePromoFilter;
-
-            return (
-              <button
-                key={catId || Math.random()}
-                id={`sidebar-cat-${catId}`}
-                type="button"
-                onClick={() => {
-                  if (showPopularOnly) onTogglePopularOnly();
-                  if (onSelectPromoFilter) onSelectPromoFilter(null);
-                  onSelectCategory(catId);
-                }}
-                className={`flex items-center justify-between px-3 py-2 rounded-lg font-medium text-sm transition-colors text-left cursor-pointer ${
-                  isActive
-                    ? "bg-blue-50 text-blue-700 font-bold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  {getCategoryIcon(cat?.icon || "Grid")}
-                  <span className="truncate">{catName}</span>
-                </div>
-                {typeof cat?.count === "number" && (
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      isActive ? "bg-blue-200 text-blue-800" : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {cat?.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          {/* Popular filter button */}
           <button
             type="button"
-            id="sidebar-popular-filter"
-            onClick={() => {
-              if (onSelectPromoFilter) onSelectPromoFilter(null);
-              onTogglePopularOnly();
-            }}
-            className={`flex items-center justify-between px-3 py-2 rounded-lg font-medium text-sm transition-colors text-left mt-1 cursor-pointer ${
-              showPopularOnly
-                ? "bg-amber-50 text-amber-800 font-semibold border border-amber-200"
-                : "text-slate-600 hover:bg-slate-50"
+            id="sidebar-alltime-promo-filter"
+            onClick={() =>
+              onSelectPromoFilter(activePromoFilter === "alltime" ? null : "alltime")
+            }
+            className={`w-full rounded-xl px-1.5 py-2 lg:px-3 lg:py-2.5 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+              activePromoFilter === "alltime"
+                ? "bg-[#0B3D91] text-white shadow-xs"
+                : "bg-white text-[#0B3D91] border border-[#3BA7F2]/25 hover:bg-white/90 hover:border-[#3BA7F2]"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>Paling Laris</span>
+            <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-2 min-w-0">
+              <Flame
+                className={`w-3.5 h-3.5 lg:w-4 lg:h-4 shrink-0 ${
+                  activePromoFilter === "alltime" ? "text-[#7FE7D6]" : "text-[#3BA7F2]"
+                }`}
+              />
+              <span className="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-tight text-center lg:text-left lg:truncate">
+                All Time Promo
+              </span>
             </div>
-            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-[10px] font-bold">
-              🔥
+            <span
+              className={`hidden lg:inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                activePromoFilter === "alltime"
+                  ? "bg-[#7FE7D6] text-[#0B3D91]"
+                  : "bg-[#E8F6FF] text-[#0B3D91]"
+              }`}
+            >
+              HOT
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="sidebar-seasonal-promo-filter"
+            onClick={() =>
+              onSelectPromoFilter(activePromoFilter === "seasonal" ? null : "seasonal")
+            }
+            className={`w-full rounded-xl px-1.5 py-2 lg:px-3 lg:py-2.5 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+              activePromoFilter === "seasonal"
+                ? "bg-[#3BA7F2] text-white shadow-xs"
+                : "bg-white text-[#0B3D91] border border-[#3BA7F2]/25 hover:bg-white/90 hover:border-[#3BA7F2]"
+            }`}
+          >
+            <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-2 min-w-0">
+              <Sun
+                className={`w-3.5 h-3.5 lg:w-4 lg:h-4 shrink-0 ${
+                  activePromoFilter === "seasonal" ? "text-white" : "text-[#3BA7F2]"
+                }`}
+              />
+              <span className="text-[10px] sm:text-[11px] lg:text-xs font-extrabold leading-tight text-center lg:text-left lg:truncate">
+                Tawaran Terhad
+              </span>
+            </div>
+            <span
+              className={`hidden lg:inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                activePromoFilter === "seasonal"
+                  ? "bg-white text-[#0B3D91]"
+                  : "bg-[#7FE7D6]/40 text-[#0B3D91]"
+              }`}
+            >
+              NEW
             </span>
           </button>
         </div>
-      </div>
+      )}
 
-      {/* Info Badge: Halal Certified */}
-      <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 text-slate-700 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          <span>Jaminan 100% Halal</span>
-        </div>
-        <p className="text-[11px] text-slate-500 leading-relaxed">
-          Semua hidangan sejuk beku disahkan bersih, suci &amp; selamat untuk seisi keluarga.
-        </p>
-      </div>
+      {/* Main Vertical Category List (Tealive-style scrollable sidebar) */}
+      <nav aria-label="Senarai Kategori Produk" className="p-1.5 sm:p-2.5 lg:p-3.5 flex flex-col gap-1">
+        <h3 className="hidden lg:block text-[11px] font-bold text-[#0B3D91]/60 uppercase tracking-wider px-1 mb-1">
+          Kategori Produk
+        </h3>
 
-      {/* Status Kedai Card */}
-      <div className="mt-auto p-4 bg-slate-900 rounded-2xl text-white shadow-xs">
-        <p className="text-xs font-medium opacity-70 mb-1.5">Status Kedai</p>
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse" />
-          <span className="text-xs font-semibold">Sedia Menerima Pesanan</span>
+        {(categories || []).map((cat) => {
+          if (!cat) return null;
+          const catId = cat.id || "";
+          const catName = catId === "all" ? "Semua Produk" : cat.name || "Kategori";
+          const isActive = activeCategoryId === catId && !showPopularOnly && !activePromoFilter;
+          const displayCount =
+            typeof cat.count === "number"
+              ? cat.count
+              : catId === "all"
+              ? totalProductsCount
+              : undefined;
+
+          return (
+            <button
+              key={catId || catName}
+              id={`sidebar-cat-${catId}`}
+              type="button"
+              onClick={() => handleSelectNormalCategory(catId)}
+              aria-current={isActive ? "true" : undefined}
+              className={`w-full rounded-xl px-1.5 py-2.5 sm:px-2.5 lg:px-3 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+                isActive
+                  ? "bg-white text-[#0B3D91] shadow-xs ring-1 ring-[#3BA7F2]/40 font-extrabold"
+                  : "text-slate-600 hover:bg-white/80 hover:text-[#0B3D91] font-semibold"
+              }`}
+            >
+              <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-2.5 min-w-0">
+                <span
+                  className={`w-6 h-6 lg:w-7 lg:h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    isActive ? "bg-[#0B3D91] text-white shadow-2xs" : "bg-white text-[#0B3D91] border border-[#3BA7F2]/20"
+                  }`}
+                >
+                  {getCategoryIcon(cat.icon || "Grid", isActive)}
+                </span>
+                <span className="text-[10px] sm:text-[11px] lg:text-xs leading-tight text-center lg:text-left break-words lg:truncate max-w-full">
+                  {catName}
+                </span>
+              </div>
+
+              {displayCount !== undefined && (
+                <span
+                  className={`text-[9px] lg:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full shrink-0 ${
+                    isActive
+                      ? "bg-[#E8F6FF] text-[#0B3D91]"
+                      : "bg-white/80 text-slate-600 hidden lg:inline-block"
+                  }`}
+                >
+                  {displayCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        {/* Popular filter button */}
+        <button
+          type="button"
+          id="sidebar-popular-filter"
+          onClick={() => {
+            if (onSelectPromoFilter) onSelectPromoFilter(null);
+            onTogglePopularOnly();
+          }}
+          className={`w-full rounded-xl px-1.5 py-2.5 sm:px-2.5 lg:px-3 flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:gap-2 transition-all cursor-pointer active:scale-[0.98] mt-1 ${
+            showPopularOnly
+              ? "bg-white text-[#0B3D91] shadow-xs ring-1 ring-[#7FE7D6] font-extrabold"
+              : "text-slate-600 hover:bg-white/80 hover:text-[#0B3D91] font-semibold"
+          }`}
+        >
+          <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-2.5 min-w-0">
+            <span
+              className={`w-6 h-6 lg:w-7 lg:h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                showPopularOnly ? "bg-[#0B3D91] text-[#7FE7D6]" : "bg-[#7FE7D6]/40 text-[#0B3D91]"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+            </span>
+            <span className="text-[10px] sm:text-[11px] lg:text-xs leading-tight text-center lg:text-left">
+              Paling Laris
+            </span>
+          </div>
+        </button>
+      </nav>
+
+      {/* Desktop Halal Note */}
+      <div className="hidden lg:block mt-auto p-3.5 pt-2">
+        <div className="p-3.5 bg-white rounded-xl border border-[#3BA7F2]/20 text-slate-700 space-y-1.5 shadow-xs">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B3D91]">
+            <CheckCircle2 className="w-4 h-4 text-[#3BA7F2] shrink-0" />
+            <span>Jaminan 100% Halal</span>
+          </div>
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            Bersih, suci &amp; selamat untuk seisi keluarga.
+          </p>
         </div>
       </div>
     </aside>

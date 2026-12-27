@@ -262,38 +262,124 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       className="w-full space-y-5 sm:space-y-6 pb-4 max-w-7xl mx-auto"
     >
       {/* ============================================================ */}
-      {/* 0A. 🎁 BAR SAPAAN PASUKAN / KAPSUL LOYALTI + 2 KAD TINDAKAN  */}
+      {/* 0A. 🖼️ HERO BANNER PROMO DINAMIK (1200 x 600px / 2:1)        */}
+      {/* ============================================================ */}
+      {visibleBanners.length > 0 && (
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          id="section-dynamic-banners"
+          aria-label="Banner Promosi"
+          className="min-w-0 w-full"
+        >
+          {visibleBanners.length === 1 ? (
+            <div className="min-w-0 w-full aspect-[2/1] rounded-2xl overflow-hidden bg-white border border-[#3BA7F2]/20 shadow-[0_6px_20px_rgba(11,61,145,0.08)]">
+              <img
+                src={visibleBanners[0].imageUrl}
+                alt={visibleBanners[0].name}
+                referrerPolicy="no-referrer"
+                loading="eager"
+                decoding="async"
+                onError={() => {
+                  setFailedBannerIds((prev) => ({ ...prev, [visibleBanners[0].id]: true }));
+                }}
+                className="w-full h-full object-cover object-center rounded-2xl block"
+              />
+            </div>
+          ) : (
+            <div className="min-w-0 w-full">
+              <div
+                ref={bannerCarouselRef}
+                onScroll={handleBannerScroll}
+                className="min-w-0 w-full flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              >
+                {visibleBanners.map((banner, idx) => (
+                  <div
+                    key={banner.id}
+                    ref={(el) => {
+                      bannerSlideRefs.current[idx] = el;
+                    }}
+                    className="min-w-0 w-full sm:w-[76%] lg:w-[64%] aspect-[2/1] shrink-0 snap-center rounded-2xl overflow-hidden bg-white border border-[#3BA7F2]/20 shadow-[0_6px_20px_rgba(11,61,145,0.08)]"
+                  >
+                    <img
+                      src={banner.imageUrl}
+                      alt={banner.name}
+                      referrerPolicy="no-referrer"
+                      loading={idx === 0 ? "eager" : "lazy"}
+                      decoding="async"
+                      onError={() => {
+                        setFailedBannerIds((prev) => ({ ...prev, [banner.id]: true }));
+                      }}
+                      className="w-full h-full object-cover object-center rounded-2xl block"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Penunjuk Titik-Titik (Pagination Dots) di bawah banner */}
+              <div
+                className="mt-2.5 flex items-center justify-center gap-1"
+                role="tablist"
+                aria-label="Penunjuk slaid banner promosi"
+              >
+                {visibleBanners.map((banner, idx) => {
+                  const isCurrent = idx === safeActiveBannerIndex;
+                  return (
+                    <button
+                      key={`banner-dot-${banner.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      aria-label={`Lihat banner ${idx + 1}: ${banner.name}`}
+                      onClick={() => scrollToBanner(idx)}
+                      className="p-1 flex items-center justify-center cursor-pointer focus:outline-none active:scale-[0.98]"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          isCurrent
+                            ? "w-6 bg-[#0B3D91] shadow-2xs"
+                            : "w-2 bg-[#3BA7F2]/35 hover:bg-[#3BA7F2]/60"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </motion.section>
+      )}
+
+      {/* ============================================================ */}
+      {/* 0B. 🎁 KAD SETEM LOYALTI + PINTASAN JADUAL & TEMPAH SLOT     */}
       {/* ============================================================ */}
       <motion.section variants={itemVariants} className="space-y-3">
         {teamMemberName ? (
           <div
             id="home-team-greeting-bar"
-            className="w-full py-1 px-0.5 flex items-center gap-3"
+            className="w-full py-2.5 px-3.5 rounded-2xl bg-white border border-[#3BA7F2]/20 shadow-[0_4px_14px_rgba(11,61,145,0.05)] flex items-center gap-3"
           >
             {/* Emoji Perempuan Bertudung (Hijab) di dalam bulatan lembut */}
             <div
-              className={`w-11 h-11 p-2 rounded-full flex items-center justify-center shrink-0 text-2xl leading-none select-none ${
-                teamMemberRole === "admin"
-                  ? "bg-amber-50"
-                  : "bg-blue-50"
-              }`}
+              className="w-11 h-11 p-2 rounded-full bg-[#E8F6FF] flex items-center justify-center shrink-0 text-2xl leading-none select-none"
               aria-hidden="true"
             >
               🧕
             </div>
 
             <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="font-greeting text-sm sm:text-base font-semibold text-slate-800 leading-snug">
+              <p className="font-greeting text-sm sm:text-base font-semibold text-[#0F2744] leading-snug">
                 Semoga murah rezeki,{" "}
-                <span className="font-greeting-name text-blue-700 font-semibold italic">
+                <span className="font-greeting-name text-[#0B3D91] font-semibold italic">
                   {teamMemberName}
                 </span>
               </p>
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide shrink-0 ${
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide shrink-0 ${
                   teamMemberRole === "admin"
-                    ? "bg-amber-500 text-white"
-                    : "bg-blue-600 text-white"
+                    ? "bg-[#7FE7D6] text-[#0B3D91]"
+                    : "bg-[#0B3D91] text-white"
                 }`}
               >
                 {teamMemberRole === "admin" ? "Admin" : "Pasukan"}
@@ -301,36 +387,36 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
         ) : (
-          /* Kapsul Ringkas Stamp Loyalti (Pelanggan Biasa) */
+          /* Kad Ringkas Setem Loyalti (Pelanggan Biasa - Ocean Breeze) */
           <button
             id="home-loyalty-capsule"
             type="button"
             onClick={() => onNavigateView?.("loyalty")}
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/90 shadow-2xs flex items-center justify-between gap-3 transition-all active:scale-99 cursor-pointer"
+            className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl bg-white hover:bg-[#F5FBFF] border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer group"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                <Gift className="w-4 h-4" />
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-10 h-10 rounded-xl bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center shrink-0 shadow-xs">
+                <Gift className="w-5 h-5" />
               </div>
-              <div className="text-left min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-xs font-bold text-slate-900 leading-tight">
+              <div className="text-left min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
                     Setem Loyalti (Akan Datang)
                   </span>
-                  <span className="text-[11px] sm:text-xs font-extrabold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md tabular-nums shrink-0">
+                  <span className="text-[10px] sm:text-[11px] font-extrabold text-[#0B3D91] bg-[#E8F6FF] border border-[#3BA7F2]/25 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
                     Setem: {displayStampCount} / 10
                   </span>
                 </div>
-                <div className="w-28 sm:w-40 h-1.5 bg-amber-200/80 rounded-full overflow-hidden mt-1">
+                <div className="w-full max-w-[220px] h-2 bg-[#E8F6FF] rounded-full overflow-hidden mt-2 border border-[#3BA7F2]/15">
                   <div
-                    className="h-full bg-amber-500 rounded-full transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-[#3BA7F2] to-[#7FE7D6] rounded-full transition-all duration-300"
                     style={{ width: `${(displayStampCount / 10) * 100}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-800 shrink-0">
+            <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#0B3D91] group-hover:text-[#3BA7F2] shrink-0 transition-colors">
               <span>Tebus</span>
               <ChevronRight className="w-4 h-4" />
             </span>
@@ -349,13 +435,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 onNavigateView("schedule");
               }
             }}
-            className="p-3 sm:p-4 rounded-xl bg-white hover:bg-blue-50/70 border border-slate-200/90 hover:border-blue-300 shadow-xs text-left flex items-center gap-2.5 sm:gap-3 transition-all active:scale-98 cursor-pointer group"
+            className="p-3.5 sm:p-4 rounded-2xl bg-white hover:bg-[#F5FBFF] border border-[#3BA7F2]/25 hover:border-[#3BA7F2]/60 shadow-[0_4px_14px_rgba(11,61,145,0.06)] text-left flex items-center gap-2.5 sm:gap-3 transition-all active:scale-[0.98] cursor-pointer group"
           >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#E8F6FF] text-[#0B3D91] group-hover:bg-[#3BA7F2] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
               <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[13px] sm:text-base font-extrabold text-slate-900 leading-tight truncate">
+              <div className="text-[13px] sm:text-base font-extrabold text-[#0B3D91] leading-tight truncate">
                 Jadual Pasukan
               </div>
               <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
@@ -374,112 +460,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 onNavigateToSchedule();
               }
             }}
-            className="p-3 sm:p-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-600 shadow-xs text-left flex items-center gap-2.5 sm:gap-3 transition-all active:scale-98 cursor-pointer group"
+            className="p-3.5 sm:p-4 rounded-2xl bg-[#0B3D91] hover:bg-[#093278] border border-[#0B3D91] shadow-[0_6px_18px_rgba(11,61,145,0.2)] text-left flex items-center gap-2.5 sm:gap-3 transition-all active:scale-[0.98] cursor-pointer group"
           >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#7FE7D6]/20 text-[#7FE7D6] flex items-center justify-center shrink-0">
               <CalendarPlus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <div className="text-[13px] sm:text-base font-extrabold text-white leading-tight truncate">
                 Tempah Slot
               </div>
-              <div className="text-[11px] sm:text-xs text-emerald-100 mt-0.5 truncate">
+              <div className="text-[11px] sm:text-xs text-[#E8F6FF]/85 mt-0.5 truncate">
                 Pilih tarikh &amp; kawasan
               </div>
             </div>
           </button>
         </div>
       </motion.section>
-
-      {/* ============================================================ */}
-      {/* 0B. 🖼️ BANNER PROMO DINAMIK DARI GOOGLE SHEET ("Banner")     */}
-      {/* ============================================================ */}
-      {visibleBanners.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          id="section-dynamic-banners"
-          aria-label="Banner Promosi"
-          className="min-w-0 w-full"
-        >
-          {visibleBanners.length === 1 ? (
-            <div className="min-w-0 w-full aspect-[2/1] rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs">
-              <img
-                src={visibleBanners[0].imageUrl}
-                alt={visibleBanners[0].name}
-                referrerPolicy="no-referrer"
-                loading="eager"
-                decoding="async"
-                onError={() => {
-                  setFailedBannerIds((prev) => ({ ...prev, [visibleBanners[0].id]: true }));
-                }}
-                className="w-full h-full object-cover object-center rounded-xl block"
-              />
-            </div>
-          ) : (
-            <div className="min-w-0 w-full">
-              <div
-                ref={bannerCarouselRef}
-                onScroll={handleBannerScroll}
-                className="min-w-0 w-full flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-              >
-                {visibleBanners.map((banner, idx) => (
-                  <div
-                    key={banner.id}
-                    ref={(el) => {
-                      bannerSlideRefs.current[idx] = el;
-                    }}
-                    className="min-w-0 w-full sm:w-[76%] lg:w-[64%] aspect-[2/1] shrink-0 snap-center rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs"
-                  >
-                    <img
-                      src={banner.imageUrl}
-                      alt={banner.name}
-                      referrerPolicy="no-referrer"
-                      loading={idx === 0 ? "eager" : "lazy"}
-                      decoding="async"
-                      onError={() => {
-                        setFailedBannerIds((prev) => ({ ...prev, [banner.id]: true }));
-                      }}
-                      className="w-full h-full object-cover object-center rounded-xl block"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Penunjuk Titik-Titik (Pagination Dots) di bawah banner */}
-              <div
-                className="mt-2 flex items-center justify-center gap-1"
-                role="tablist"
-                aria-label="Penunjuk slaid banner promosi"
-              >
-                {visibleBanners.map((banner, idx) => {
-                  const isCurrent = idx === safeActiveBannerIndex;
-                  return (
-                    <button
-                      key={`banner-dot-${banner.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={isCurrent}
-                      aria-label={`Lihat banner ${idx + 1}: ${banner.name}`}
-                      onClick={() => scrollToBanner(idx)}
-                      className="p-1 flex items-center justify-center cursor-pointer focus:outline-none"
-                    >
-                      <span
-                        className={`block h-2 rounded-full transition-all duration-300 ${
-                          isCurrent
-                            ? "w-6 bg-blue-600 shadow-2xs"
-                            : "w-2 bg-slate-300 hover:bg-slate-400"
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </motion.section>
-      )}
 
       {/* ============================================================ */}
       {/* 1. 🔥 ALL TIME PROMO SECTION (HORIZONTAL SLIDING CAROUSEL)  */}
@@ -489,12 +485,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         id="section-all-time-promo" 
         className="space-y-3.5"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#3BA7F2]/20 pb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1.5 rounded-lg bg-rose-100 text-rose-600 shrink-0">
-              <Flame className="w-4 h-4" />
+            <span className="p-1.5 rounded-xl bg-white border border-[#3BA7F2]/25 text-[#0B3D91] shadow-2xs shrink-0">
+              <Flame className="w-4 h-4 text-[#3BA7F2]" />
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B3D91] tracking-tight truncate">
               All Time Promo
             </h2>
           </div>
@@ -506,7 +502,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   type="button"
                   onClick={() => scrollCarousel(allTimeCarouselRef, "left")}
                   aria-label="Skrol All Time Promo ke kiri"
-                  className="p-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
+                  className="p-1.5 rounded-full bg-white border border-[#3BA7F2]/25 hover:bg-[#E8F6FF] text-[#0B3D91] shadow-2xs cursor-pointer active:scale-[0.98]"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -514,7 +510,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   type="button"
                   onClick={() => scrollCarousel(allTimeCarouselRef, "right")}
                   aria-label="Skrol All Time Promo ke kanan"
-                  className="p-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
+                  className="p-1.5 rounded-full bg-white border border-[#3BA7F2]/25 hover:bg-[#E8F6FF] text-[#0B3D91] shadow-2xs cursor-pointer active:scale-[0.98]"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -523,7 +519,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToCatalog("all", "alltime")}
-              className="text-xs sm:text-[13px] font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-0.5 hover:underline cursor-pointer py-1"
+              className="text-xs sm:text-[13px] font-bold text-[#0B3D91] hover:text-[#3BA7F2] inline-flex items-center gap-0.5 hover:underline cursor-pointer py-1 active:scale-[0.98]"
             >
               <span>Lihat Semua</span>
               <ChevronRight className="w-4 h-4" />
@@ -608,12 +604,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               return (
                 <div
                   key={`promo-item-${promo.id}`}
-                  className="w-[272px] sm:w-[300px] lg:w-[320px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group hover:border-blue-300"
+                  className="w-[272px] sm:w-[300px] lg:w-[320px] shrink-0 snap-start bg-white rounded-2xl border border-[#3BA7F2]/20 shadow-[0_4px_14px_rgba(11,61,145,0.06)] hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group hover:border-[#3BA7F2]/60"
                 >
                   {/* Gambar Promo with Click to View Modal */}
                   <div 
                     onClick={() => onViewProductDetails(matchingProduct)}
-                    className="relative aspect-4/3 bg-slate-100 overflow-hidden cursor-pointer"
+                    className="relative aspect-4/3 bg-[#E8F6FF]/60 overflow-hidden cursor-pointer"
                   >
                     <img
                       src={formatImageUrl(promo.imageUrl, "promo", promo.title, "card")}
@@ -630,20 +626,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     {/* Promo Badges */}
                     <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
                       {discountPercent ? (
-                        <span className="bg-rose-600 text-white font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shadow-xs flex items-center gap-1">
-                          <Tag className="w-3 h-3" />
+                        <span className="bg-[#0B3D91] text-white font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shadow-xs flex items-center gap-1">
+                          <Tag className="w-3 h-3 text-[#7FE7D6]" />
                           Jimat {discountPercent}% {savings ? `(RM ${savings.toFixed(2)})` : ""}
                         </span>
                       ) : (
-                        <span className="bg-rose-600 text-white font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shadow-xs flex items-center gap-1">
-                          <Flame className="w-3 h-3" />
+                        <span className="bg-[#0B3D91] text-white font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shadow-xs flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-[#7FE7D6]" />
                           Tawaran Hebat
                         </span>
                       )}
                     </div>
 
-                    <span className="absolute bottom-2 right-2 bg-slate-900/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur-xs">
-                      🔥 All Time Promo
+                    <span className="absolute bottom-2 right-2 bg-[#0B3D91]/85 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-xs">
+                      All Time Promo
                     </span>
                   </div>
 
@@ -653,7 +649,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       {/* Tajuk Promo */}
                       <h3 
                         onClick={() => onViewProductDetails(matchingProduct)}
-                        className="font-bold text-slate-900 text-base line-clamp-1 group-hover:text-blue-600 transition-colors cursor-pointer hover:underline"
+                        className="font-bold text-[#0F2744] text-base line-clamp-1 group-hover:text-[#0B3D91] transition-colors cursor-pointer hover:underline"
                       >
                         {promo.title}
                       </h3>
@@ -664,12 +660,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </div>
 
                     {/* Harga & Tindakan */}
-                    <div className="pt-3 border-t border-slate-100 flex flex-col gap-3">
+                    <div className="pt-3 border-t border-[#E8F6FF] flex flex-col gap-3">
                       <div className="flex items-center justify-between">
                         <div>
                           {hasDiscount ? (
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-lg font-black text-rose-600">
+                              <span className="text-lg font-black text-[#0B3D91]">
                                 {formatCurrency(promo.promoPrice!)}
                               </span>
                               <span className="text-xs text-slate-400 line-through">
@@ -677,15 +673,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                               </span>
                             </div>
                           ) : promo.promoPrice ? (
-                            <span className="text-lg font-black text-rose-600">
+                            <span className="text-lg font-black text-[#0B3D91]">
                               {formatCurrency(promo.promoPrice)}
                             </span>
                           ) : promo.originalPrice ? (
-                            <span className="text-lg font-black text-slate-900">
+                            <span className="text-lg font-black text-[#0B3D91]">
                               {formatCurrency(promo.originalPrice)}
                             </span>
                           ) : (
-                            <span className="text-sm font-bold text-slate-700">
+                            <span className="text-sm font-bold text-[#0B3D91]">
                               Harga Istimewa
                             </span>
                           )}
@@ -700,15 +696,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => onAddToCart(matchingProduct, 1)}
-                          className="w-full py-2.5 px-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2.5 px-2 bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 active:scale-[0.98] text-[#0B3D91] font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <ShoppingCart className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                          <ShoppingCart className="w-3.5 h-3.5 text-[#0B3D91] shrink-0" />
                           <span>+ Troli</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onViewProductDetails(matchingProduct)}
-                          className="w-full py-2.5 px-2 bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2.5 px-2 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <span>Pesan Sekarang</span>
                         </button>
@@ -740,11 +736,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             ))}
           </div>
         ) : (
-          <div className="p-8 bg-white rounded-2xl border border-dashed border-slate-200 text-center space-y-2 shadow-xs">
-            <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto">
+          <div className="p-8 bg-white rounded-2xl border border-dashed border-[#3BA7F2]/35 text-center space-y-2 shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-[#E8F6FF] text-[#3BA7F2] flex items-center justify-center mx-auto">
               <Flame className="w-5 h-5" />
             </div>
-            <h4 className="font-bold text-sm text-slate-800">
+            <h4 className="font-bold text-sm text-[#0B3D91]">
               Promosi Sedang Dikemaskini
             </h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -754,7 +750,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToCatalog("all", "alltime")}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-blue-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B3D91] text-white rounded-xl text-xs font-bold shadow-xs hover:bg-[#093278] transition-all cursor-pointer active:scale-[0.98]"
               >
                 <span>Lihat Produk Di Katalog</span>
                 <ChevronRight className="w-4 h-4" />
@@ -773,12 +769,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         id="section-seasonal-promo" 
         className="space-y-3.5"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#3BA7F2]/20 pb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1.5 rounded-lg bg-amber-100 text-amber-700 shrink-0">
-              <Sun className="w-4 h-4" />
+            <span className="p-1.5 rounded-xl bg-white border border-[#3BA7F2]/25 text-[#0B3D91] shadow-2xs shrink-0">
+              <Sun className="w-4 h-4 text-[#3BA7F2]" />
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#0B3D91] tracking-tight truncate">
               Tawaran Terhad
             </h2>
           </div>
@@ -790,7 +786,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   type="button"
                   onClick={() => scrollCarousel(seasonalCarouselRef, "left")}
                   aria-label="Skrol Tawaran Terhad ke kiri"
-                  className="p-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
+                  className="p-1.5 rounded-full bg-white border border-[#3BA7F2]/25 hover:bg-[#E8F6FF] text-[#0B3D91] shadow-2xs cursor-pointer active:scale-[0.98]"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -798,7 +794,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   type="button"
                   onClick={() => scrollCarousel(seasonalCarouselRef, "right")}
                   aria-label="Skrol Tawaran Terhad ke kanan"
-                  className="p-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs cursor-pointer"
+                  className="p-1.5 rounded-full bg-white border border-[#3BA7F2]/25 hover:bg-[#E8F6FF] text-[#0B3D91] shadow-2xs cursor-pointer active:scale-[0.98]"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -807,7 +803,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToCatalog("all", "seasonal")}
-              className="text-xs sm:text-[13px] font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-0.5 hover:underline cursor-pointer py-1"
+              className="text-xs sm:text-[13px] font-bold text-[#0B3D91] hover:text-[#3BA7F2] inline-flex items-center gap-0.5 hover:underline cursor-pointer py-1 active:scale-[0.98]"
             >
               <span>Lihat Semua</span>
               <ChevronRight className="w-4 h-4" />
@@ -827,12 +823,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               return (
                 <div
                   key={`seasonal-${product?.id || Math.random()}`}
-                  className="w-[272px] sm:w-[300px] lg:w-[320px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group hover:border-blue-300"
+                  className="w-[272px] sm:w-[300px] lg:w-[320px] shrink-0 snap-start bg-white rounded-2xl border border-[#3BA7F2]/20 shadow-[0_4px_14px_rgba(11,61,145,0.06)] hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group hover:border-[#3BA7F2]/60"
                 >
                   {/* Gambar Pakej with Click to View Modal */}
                   <div
                     onClick={() => onViewProductDetails(product)}
-                    className="relative aspect-4/3 bg-slate-100 overflow-hidden cursor-pointer"
+                    className="relative aspect-4/3 bg-[#E8F6FF]/60 overflow-hidden cursor-pointer"
                   >
                     <img
                       src={formatImageUrl(product?.imageUrl, product?.category, product?.name, "card")}
@@ -846,20 +842,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
 
-                    <span className="absolute bottom-2 right-2 bg-slate-900/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-md backdrop-blur-xs">
-                      ✨ Pilihan Musim
+                    <span className="absolute bottom-2 right-2 bg-[#0B3D91]/85 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-xs">
+                      Pilihan Musim
                     </span>
                   </div>
 
                   {/* Butiran Pakej (Tanpa Harga Tetap) */}
                   <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-blue-600 tracking-wider block">
+                      <span className="text-[10px] uppercase font-bold text-[#3BA7F2] tracking-wider block">
                         {product?.category || "Promosi Bermusim"}
                       </span>
                       <h3
                         onClick={() => onViewProductDetails(product)}
-                        className="font-bold text-slate-900 text-base line-clamp-1 group-hover:text-blue-600 transition-colors cursor-pointer hover:underline"
+                        className="font-bold text-[#0F2744] text-base line-clamp-1 group-hover:text-[#0B3D91] transition-colors cursor-pointer hover:underline"
                       >
                         {product?.name || "Produk"}
                       </h3>
@@ -869,21 +865,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </div>
 
                     {/* Tindakan + Troli & Pesan Sekarang */}
-                    <div className="pt-3 border-t border-slate-100">
+                    <div className="pt-3 border-t border-[#E8F6FF]">
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => onAddToCart(product, 1)}
-                          className="w-full py-2.5 px-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2.5 px-2 bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 active:scale-[0.98] text-[#0B3D91] font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                           title="Tambah ke Senarai Pesanan"
                         >
-                          <ShoppingCart className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                          <ShoppingCart className="w-3.5 h-3.5 text-[#0B3D91] shrink-0" />
                           <span>+ Troli</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => onViewProductDetails(product)}
-                          className="w-full py-2.5 px-2 bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2.5 px-2 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <span>Pesan Sekarang</span>
                         </button>
@@ -895,11 +891,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             })}
           </div>
         ) : (
-          <div className="p-8 bg-white rounded-2xl border border-dashed border-slate-200 text-center space-y-2 shadow-xs">
-            <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+          <div className="p-8 bg-white rounded-2xl border border-dashed border-[#3BA7F2]/35 text-center space-y-2 shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-[#E8F6FF] text-[#3BA7F2] flex items-center justify-center mx-auto">
               <Sun className="w-5 h-5" />
             </div>
-            <h4 className="font-bold text-sm text-slate-800">
+            <h4 className="font-bold text-sm text-[#0B3D91]">
               Promosi Bermusim Akan Datang
             </h4>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -909,15 +905,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToCatalog("all", "alltime")}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-rose-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B3D91] text-white rounded-xl text-xs font-bold shadow-xs hover:bg-[#093278] transition-all cursor-pointer active:scale-[0.98]"
               >
-                <Flame className="w-3.5 h-3.5" />
+                <Flame className="w-3.5 h-3.5 text-[#7FE7D6]" />
                 <span>Lihat All Time Promo</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateToCatalog("all")}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#E8F6FF] text-[#0B3D91] rounded-xl text-xs font-bold hover:bg-[#3BA7F2]/20 transition-all cursor-pointer active:scale-[0.98]"
               >
                 <Grid className="w-3.5 h-3.5" />
                 <span>Buka Katalog Penuh</span>

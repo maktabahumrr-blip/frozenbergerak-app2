@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { ShoppingBag, Eye, Check, ShieldCheck, Sparkles, Tag, Layers, Maximize2 } from "lucide-react";
+import { ShoppingBag, Eye, Check, ShieldCheck, Sparkles, Tag, Maximize2 } from "lucide-react";
 import { Product } from "../types";
 import { formatCurrency, isProductPriceHidden } from "../utils/formatters";
-import { formatImageUrl, getCategoryFallbackImage, handleOptimizedImageError } from "../utils/googleDrive";
+import { formatImageUrl, getCategoryFallbackImage } from "../utils/googleDrive";
 import { ImageLightbox } from "./ImageLightbox";
 
 interface ProductCardProps {
@@ -15,20 +15,6 @@ interface ProductCardProps {
   hidePrice?: boolean;
 }
 
-const getCategoryBadgeClass = (category?: string) => {
-  const c = String(category || "").toLowerCase();
-  if (c.includes("pastri") || c.includes("kuih") || c.includes("karipap")) {
-    return "bg-orange-500 text-white";
-  }
-  if (c.includes("sayur") || c.includes("laut") || c.includes("ikan") || c.includes("udang")) {
-    return "bg-emerald-600 text-white";
-  }
-  if (c.includes("ayam") || c.includes("daging")) {
-    return "bg-red-600 text-white";
-  }
-  return "bg-blue-600 text-white";
-};
-
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   whatsappNumber: _whatsappNumber,
@@ -38,88 +24,168 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   cartQuantity,
   hidePrice = false,
 }) => {
-  const [showPackaging, setShowPackaging] = useState<boolean>(() => Boolean(product?.packagingImageUrl));
+  const [showPackaging, setShowPackaging] = useState<boolean>(
+    () => !product?.cookedImageUrl && !product?.imageUrl && Boolean(product?.packagingImageUrl)
+  );
+  const [cookedFailed, setCookedFailed] = useState<boolean>(false);
+  const [originalFailed, setOriginalFailed] = useState<boolean>(false);
+  const [packagingFailed, setPackagingFailed] = useState<boolean>(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   useEffect(() => {
-    setShowPackaging(Boolean(product?.packagingImageUrl));
-  }, [product?.id, product?.packagingImageUrl]);
+    setShowPackaging(!product?.cookedImageUrl && !product?.imageUrl && Boolean(product?.packagingImageUrl));
+    setCookedFailed(false);
+    setOriginalFailed(false);
+    setPackagingFailed(false);
+  }, [product?.id, product?.cookedImageUrl, product?.imageUrl, product?.packagingImageUrl]);
 
   if (!product) return null;
 
-  const hasBothImages = Boolean(product?.cookedImageUrl && product?.packagingImageUrl);
-  const hasPackaging = Boolean(product?.packagingImageUrl);
-  const activeImageType = showPackaging && hasPackaging ? "packaging" : "cooked";
+  const usableCookedRaw = product.cookedImageUrl && !cookedFailed ? product.cookedImageUrl : "";
+  const usableOriginalRaw = product.imageUrl && !originalFailed ? product.imageUrl : "";
+  const usablePackagingRaw = product.packagingImageUrl && !packagingFailed ? product.packagingImageUrl : "";
 
-  const currentImageSrc = showPackaging && product?.packagingImageUrl
-    ? formatImageUrl(product?.packagingImageUrl, product?.category, product?.name, "card")
-    : formatImageUrl(product?.cookedImageUrl || product?.imageUrl || product?.packagingImageUrl, product?.category, product?.name, "card");
+  const hasBothImages = Boolean(product.cookedImageUrl && product.packagingImageUrl);
+  const canSwitchToCooked = Boolean(usableCookedRaw || usableOriginalRaw);
+  const canSwitchToPackaging = Boolean(usablePackagingRaw);
 
-  const badgeColor = getCategoryBadgeClass(product?.category);
+  const activeImageType: "cooked" | "packaging" =
+    showPackaging && canSwitchToPackaging
+      ? "packaging"
+      : canSwitchToCooked
+      ? "cooked"
+      : canSwitchToPackaging
+      ? "packaging"
+      : "cooked";
+
+  // Priority chain:
+  // - Default ("Masak"): cookedImageUrl -> imageUrl (original) -> packagingImageUrl -> category fallback
+  // - Switch ("Pek"): packagingImageUrl -> imageUrl -> cookedImageUrl -> category fallback
+  let selectedRawUrl = "";
+  let selectedSourceKind: "cooked" | "original" | "packaging" | "fallback" = "fallback";
+
+  if (activeImageType === "packaging") {
+    if (usablePackagingRaw) {
+      selectedRawUrl = usablePackagingRaw;
+      selectedSourceKind = "packaging";
+    } else if (usableOriginalRaw) {
+      selectedRawUrl = usableOriginalRaw;
+      selectedSourceKind = "original";
+    } else if (usableCookedRaw) {
+      selectedRawUrl = usableCookedRaw;
+      selectedSourceKind = "cooked";
+    }
+  } else {
+    if (usableCookedRaw) {
+      selectedRawUrl = usableCookedRaw;
+      selectedSourceKind = "cooked";
+    } else if (usableOriginalRaw) {
+      selectedRawUrl = usableOriginalRaw;
+      selectedSourceKind = "original";
+    } else if (usablePackagingRaw) {
+      selectedRawUrl = usablePackagingRaw;
+      selectedSourceKind = "packaging";
+    }
+  }
+
+  const currentImageSrc = selectedRawUrl
+    ? formatImageUrl(selectedRawUrl, product.category, product.name, "card")
+    : getCategoryFallbackImage(product.category, product.name, "card");
+
+  const handleImageError = (imgEl: HTMLImageElement) => {
+    const currentSrc = imgEl.getAttribute("src") || "";
+    // 1. Retry standard Drive CDN JPEG if WebP (-rw) failed
+    if (
+      currentSrc.includes("lh3.googleusercontent.com/d/") &&
+      currentSrc.includes("-rw") &&
+      !imgEl.dataset.retriedStd
+    ) {
+      imgEl.dataset.retriedStd = "1";
+      imgEl.src = currentSrc.replace(/-rw$/, "");
+      return;
+    }
+
+    // 2. Automatically fall back to original / packaging image from Google Sheets
+    if (selectedSourceKind === "cooked" && !cookedFailed) {
+      setCookedFailed(true);
+      return;
+    }
+    if (selectedSourceKind === "packaging" && !packagingFailed) {
+      setPackagingFailed(true);
+      return;
+    }
+    if (selectedSourceKind === "original" && !originalFailed) {
+      setOriginalFailed(true);
+      return;
+    }
+
+    // 3. Final fallback to category placeholder image
+    const fallback = getCategoryFallbackImage(product.category, product.name, "card");
+    if (currentSrc !== fallback) {
+      imgEl.src = fallback;
+    }
+  };
+
   const isPriceHidden = Boolean(hidePrice || isProductPriceHidden(product));
-  const hasPromo = Boolean(!isPriceHidden && product?.promoPrice && product?.originalPrice && product?.promoPrice < product?.originalPrice);
+  const hasPromo = Boolean(
+    !isPriceHidden &&
+      product.promoPrice &&
+      product.originalPrice &&
+      product.promoPrice < product.originalPrice
+  );
 
   return (
     <div
-      id={`product-card-${product?.id || "item"}`}
-      className="h-full bg-white rounded-2xl shadow-xs hover:shadow-md border border-slate-100 overflow-hidden flex flex-col transition-all duration-200 group"
+      id={`product-card-${product.id || "item"}`}
+      className="h-full min-w-0 bg-white rounded-xl border border-[#3BA7F2]/20 shadow-[0_2px_10px_rgba(11,61,145,0.05)] hover:shadow-md hover:border-[#3BA7F2]/55 p-1.5 sm:p-2.5 flex flex-col transition-all duration-200 group"
     >
-      {/* Product Image Box (Nisbah 4:3 standard Canva 1200x900) */}
-      <div 
-        className="w-full aspect-[4/3] bg-slate-100 relative overflow-hidden cursor-zoom-in group/img shrink-0"
+      {/* Product Image Box: rectangular with small rounded-lg corners to preserve wooden tray, backdrop & packaging */}
+      <div
+        className="w-full aspect-[4/3] rounded-lg bg-[#E8F6FF]/60 relative overflow-hidden cursor-zoom-in shrink-0"
         onClick={() => setIsLightboxOpen(true)}
         title="Tekan untuk besarkan gambar"
       >
         <img
+          key={currentImageSrc}
           src={currentImageSrc}
-          alt={product?.name || "Produk Frozen"}
+          alt={product.name || "Produk Frozen"}
           referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
-          onError={(e) => {
-            handleOptimizedImageError(e.currentTarget, product?.category, product?.name, "card");
-          }}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+          onError={(e) => handleImageError(e.currentTarget)}
+          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
         />
 
-        {/* Category Pill Tag */}
-        <span className={`absolute top-3 left-3 text-[10px] font-bold px-2.5 py-0.5 rounded uppercase tracking-wide shadow-xs ${badgeColor}`}>
-          {product?.category || "Umum"}
-        </span>
+        {/* Compact Promo / Popular Tag */}
+        {(hasPromo || product.isPopular) && (
+          <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 pointer-events-none">
+            {hasPromo ? (
+              <span className="bg-[#0B3D91] text-white text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs inline-flex items-center gap-0.5 leading-none">
+                <Tag className="w-2.5 h-2.5 shrink-0 text-[#7FE7D6]" />
+                <span>PROMO</span>
+              </span>
+            ) : (
+              <span className="bg-[#7FE7D6] text-[#0B3D91] text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs inline-flex items-center gap-0.5 leading-none">
+                <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                <span>Laris</span>
+              </span>
+            )}
+          </div>
+        )}
 
-        {/* Popular / Promo / Halal Badges */}
-        <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5 pointer-events-none">
-          {hasPromo && (
-            <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-xs flex items-center gap-1 animate-pulse">
-              <Tag className="w-2.5 h-2.5" />
-              PROMO
-            </span>
-          )}
-          {product?.isPopular && !hasPromo && (
-            <span className="bg-amber-400 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded shadow-xs flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5" />
-              Laris
-            </span>
-          )}
-          {product?.halalCertified && (
-            <span className="bg-white/90 backdrop-blur-xs text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded shadow-xs flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-emerald-600" />
-              Halal
-            </span>
-          )}
-        </div>
-
-        {/* Toggle between Siap Masak / Packaging if both are available */}
+        {/* Masak / Pek Switcher synced with Google Sheets */}
         {hasBothImages && (
-          <div 
-            className="absolute bottom-3 left-3 z-10 bg-slate-900/80 backdrop-blur-xs rounded-lg p-0.5 flex items-center shadow-xs border border-white/20"
+          <div
+            className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 z-10 bg-[#0B3D91]/80 backdrop-blur-xs rounded-full p-0.5 flex items-center shadow-xs border border-white/25"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setShowPackaging(false)}
-              className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-all ${
-                !showPackaging ? "bg-white text-slate-900 shadow-xs" : "text-white/80 hover:text-white"
+              className={`px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full transition-all leading-tight cursor-pointer active:scale-[0.98] ${
+                activeImageType === "cooked"
+                  ? "bg-white text-[#0B3D91] shadow-2xs"
+                  : "text-white/85 hover:text-white"
               }`}
             >
               Masak
@@ -127,8 +193,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={() => setShowPackaging(true)}
-              className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-all ${
-                showPackaging ? "bg-white text-slate-900 shadow-xs" : "text-white/80 hover:text-white"
+              className={`px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-bold rounded-full transition-all leading-tight cursor-pointer active:scale-[0.98] ${
+                activeImageType === "packaging"
+                  ? "bg-white text-[#0B3D91] shadow-2xs"
+                  : "text-white/85 hover:text-white"
               }`}
             >
               Pek
@@ -136,112 +204,114 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         )}
 
-        {/* Action button overlay on hover / touch */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsLightboxOpen(true);
-            }}
-            aria-label="Besarkan Gambar"
-            className="opacity-90 group-hover:opacity-100 transition-opacity bg-white/95 hover:bg-white text-slate-800 text-xs font-semibold p-1.5 rounded-lg shadow-xs flex items-center justify-center"
-            title="Besarkan Gambar"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-slate-700" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewDetails(product);
-            }}
-            className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 hover:bg-white text-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xs flex items-center gap-1"
-          >
-            <Eye className="w-3.5 h-3.5 text-blue-600" />
-            <span>Info</span>
-          </button>
-        </div>
+        {/* Compact Zoom Trigger */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsLightboxOpen(true);
+          }}
+          aria-label="Besarkan Gambar"
+          title="Besarkan Gambar"
+          className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 w-6 h-6 sm:w-7 sm:h-7 bg-white/90 hover:bg-white text-slate-700 rounded-md shadow-xs flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <Maximize2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+        </button>
       </div>
 
-      {/* Product Info & Action */}
-      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between">
-        <div>
-          <div className="flex justify-between items-start gap-2 mb-1.5">
-            <h4 
-              onClick={() => onViewDetails(product)}
-              className="font-bold text-base sm:text-lg text-slate-800 leading-tight group-hover:text-blue-600 transition-colors cursor-pointer line-clamp-1"
-              title={product?.name || ""}
-            >
-              {product?.name || "Produk"}
-            </h4>
+      {/* Product Info */}
+      <div className="pt-2 px-0.5 sm:pt-2.5 sm:px-1 flex flex-col flex-1 min-w-0">
+        <h4
+          onClick={() => onViewDetails(product)}
+          title={product.name || ""}
+          className="font-bold text-[11px] sm:text-sm lg:text-[15px] text-[#0F2744] leading-snug line-clamp-2 min-h-[1.85rem] sm:min-h-[2.45rem] group-hover:text-[#0B3D91] transition-colors cursor-pointer"
+        >
+          {product.name || "Produk"}
+        </h4>
 
-            {/* Price section with Promo Price support (hidden for random/seasonal packages) */}
-            {!isPriceHidden && (
-              <div className="text-right whitespace-nowrap">
-                {hasPromo && product?.originalPrice ? (
-                  <div className="flex flex-col items-end">
-                    <span className="text-xs text-slate-400 line-through font-semibold">
-                      {formatCurrency(product?.originalPrice)}
-                    </span>
-                    <span className="text-red-600 font-black text-base">
-                      {formatCurrency(product?.price)}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-blue-600 font-extrabold text-base">
-                    {formatCurrency(product?.price)}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {!isPriceHidden && (
-            <div className="flex items-center gap-2 text-xs text-slate-400 mb-2">
-              <span>{product?.unit || "1 pek"}</span>
-              {product?.weight && <span>• {product?.weight}</span>}
+        {/* Price + Halal Badge Row (aligned cleanly with zero overlap in narrow columns) */}
+        <div className="mt-1 flex items-end justify-between gap-1 flex-wrap min-w-0">
+          {!isPriceHidden ? (
+            <div className="flex items-baseline gap-1 min-w-0 tabular-nums">
+              <span
+                className={`font-extrabold text-[12px] sm:text-sm lg:text-base leading-none whitespace-nowrap ${
+                  hasPromo ? "text-[#0B3D91]" : "text-[#0B3D91]"
+                }`}
+              >
+                {formatCurrency(product.price)}
+              </span>
+              {hasPromo && product.originalPrice && (
+                <span className="text-[9px] sm:text-[11px] text-slate-400 line-through font-semibold whitespace-nowrap">
+                  {formatCurrency(product.originalPrice)}
+                </span>
+              )}
             </div>
+          ) : (
+            <span className="text-[10px] sm:text-xs font-bold text-[#0B3D91] leading-none">
+              Tawaran Khas
+            </span>
           )}
 
-          <p className="text-slate-500 text-xs sm:text-sm mb-4 line-clamp-2 leading-relaxed">
-            {product?.description || ""}
-          </p>
+          {product.halalCertified && (
+            <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-bold text-[#0B3D91] bg-[#E8F6FF] border border-[#7FE7D6] px-1.5 py-0.5 rounded-full leading-none shrink-0">
+              <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 text-[#3BA7F2]" />
+              <span>Halal</span>
+            </span>
+          )}
         </div>
 
+        {/* Unit / Weight Meta */}
+        {!isPriceHidden && (
+          <div className="mt-1 text-[10px] sm:text-[11px] text-slate-400 truncate">
+            {product.unit || "1 pek"}
+            {product.weight ? ` · ${product.weight}` : ""}
+          </div>
+        )}
+
+        {/* Description shown only on wider screens to keep 2-column mobile grid crisp */}
+        {product.description && (
+          <p className="hidden sm:block text-slate-500 text-xs mt-1.5 line-clamp-2 leading-relaxed">
+            {product.description}
+          </p>
+        )}
+
         {/* Action Buttons */}
-        <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100">
+        <div className="mt-auto pt-2 flex items-center gap-1 sm:gap-2">
           <button
             type="button"
-            id={`add-btn-${product?.id || "item"}`}
+            id={`add-btn-${product.id || "item"}`}
             onClick={() => onAddToCart(product)}
-            className={`w-full py-2.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 min-w-0 min-h-[32px] sm:min-h-[38px] px-1.5 sm:px-3 rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
               isInCart
-                ? "bg-blue-50 text-blue-700 border border-blue-200"
-                : "bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95"
+                ? "bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/40"
+                : "bg-[#0B3D91] hover:bg-[#093278] text-white shadow-xs"
             }`}
           >
             {isInCart ? (
               <>
-                <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span>({cartQuantity}) Dipilih</span>
+                <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#3BA7F2] shrink-0" />
+                <span className="tabular-nums">({cartQuantity})</span>
+                <span className="hidden sm:inline">Dipilih</span>
               </>
             ) : (
               <>
-                <ShoppingBag className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <span>+ Pesanan</span>
+                <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="sm:hidden">Tambah</span>
+                <span className="hidden sm:inline">+ Pesanan</span>
               </>
             )}
           </button>
 
           <button
             type="button"
-            id={`order-now-btn-${product?.id || "item"}`}
+            id={`order-now-btn-${product.id || "item"}`}
             onClick={() => onViewDetails(product)}
-            className="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors active:scale-98 cursor-pointer"
+            aria-label={`Lihat butiran ${product.name || "produk"}`}
+            title="Lihat butiran & pesan"
+            className="min-w-[32px] h-[32px] sm:h-[38px] sm:px-3 rounded-xl bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors shrink-0 cursor-pointer active:scale-[0.98]"
           >
-            <span>Pesan Sekarang</span>
+            <Eye className="w-3.5 h-3.5 text-[#0B3D91] shrink-0" />
+            <span className="hidden sm:inline">Info</span>
           </button>
         </div>
       </div>
@@ -250,10 +320,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <ImageLightbox
         isOpen={isLightboxOpen}
         onClose={() => setIsLightboxOpen(false)}
-        productName={product?.name || ""}
-        category={product?.category}
-        cookedImageUrl={product?.cookedImageUrl || product?.imageUrl}
-        packagingImageUrl={product?.packagingImageUrl}
+        productName={product.name || ""}
+        category={product.category}
+        cookedImageUrl={usableCookedRaw || usableOriginalRaw || undefined}
+        packagingImageUrl={usablePackagingRaw || undefined}
         activeType={activeImageType}
         onSelectType={(type) => setShowPackaging(type === "packaging")}
       />

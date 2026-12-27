@@ -121,7 +121,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
     if (!isValidMalaysianPhone(normalized)) {
       setCustomerError(
-        "Sila masukkan nombor telefon Malaysia yang sah (contoh: 6012345678)."
+        "Sila masukkan nombor telefon Malaysia yang sah (contoh: 60123456789)."
       );
       return;
     }
@@ -458,7 +458,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     if (!isValidMalaysianPhone(normalized)) {
       setTeamNotice({
         type: "error",
-        text: "Nombor telefon tidak sah. Contoh: 6012345678.",
+        text: "Nombor telefon tidak sah. Contoh: 60123456789.",
       });
       return null;
     }
@@ -521,7 +521,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     if (!isValidMalaysianPhone(targetPhone)) {
       setTeamNotice({
         type: "error",
-        text: "Sila masukkan nombor telefon pelanggan yang sah (contoh: 6012345678).",
+        text: "Sila masukkan nombor telefon pelanggan yang sah (contoh: 60123456789).",
       });
       return;
     }
@@ -753,17 +753,17 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       aria-labelledby="loyalty-team-wa-title"
     >
       <div className="fixed inset-0" onClick={() => setIsWaModalOpen(false)} />
-      <div className="relative z-10 w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 bg-blue-700 text-white flex items-center justify-between gap-3">
+      <div className="relative z-10 w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#3BA7F2]/25 overflow-hidden">
+        <div className="px-5 py-4 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <MessageCircle className="w-5 h-5 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-[#7FE7D6]/20 flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5 text-[#7FE7D6]" />
             </div>
             <div>
               <h3 id="loyalty-team-wa-title" className="text-sm sm:text-base font-extrabold leading-tight">
                 Hubungi Team FrozenBergerak
               </h3>
-              <p className="text-[11px] text-blue-100 mt-0.5">
+              <p className="text-[11px] text-[#E8F6FF]/90 mt-0.5">
                 Pilih team untuk bantuan setem.
               </p>
             </div>
@@ -772,13 +772,13 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
             type="button"
             onClick={() => setIsWaModalOpen(false)}
             aria-label="Tutup pilihan WhatsApp team"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-blue-100 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-[#E8F6FF] hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-4 pb-6 space-y-2.5 bg-slate-50/70">
+        <div className="p-4 pb-6 space-y-2.5 bg-[#E8F6FF]/60">
           {TEAM_WHATSAPP_CONTACTS.map((member) => (
             <a
               key={member.id}
@@ -803,7 +803,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 px-3 py-2 rounded-xl transition-colors shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B3D91] bg-[#E8F6FF] border border-[#3BA7F2]/30 group-hover:bg-[#0B3D91] group-hover:text-white group-hover:border-[#0B3D91] px-3 py-2 rounded-xl transition-colors shrink-0">
                 <span>WhatsApp</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </span>
@@ -1159,26 +1159,26 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   return (
     <>
       <div id="loyalty-view-container" className="max-w-5xl mx-auto space-y-5 pb-10">
-        {/* Hero Banner (Tema Biru & Putih FrozenBergerak) */}
-        <div className="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-950 text-white rounded-3xl p-6 sm:p-8 shadow-md border border-blue-700/60 relative overflow-hidden">
-          <div className="absolute -top-12 -right-12 w-56 h-56 bg-sky-400/15 rounded-full blur-3xl pointer-events-none" />
+        {/* Hero Banner (Tema Ocean Breeze FrozenBergerak) */}
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white rounded-3xl p-6 sm:p-8 shadow-[0_8px_24px_rgba(11,61,145,0.16)] border border-[#3BA7F2]/30 relative overflow-hidden">
+          <div className="absolute -top-12 -right-12 w-56 h-56 bg-[#7FE7D6]/20 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-200">
-                <Award className="w-4 h-4 text-sky-300" />
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#E8F6FF] bg-white/15 border border-[#7FE7D6]/50 px-3 py-1 rounded-full">
+                <Award className="w-4 h-4 text-[#7FE7D6]" />
                 <span>Kad Setem Loyalti FrozenBergerak</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                 Setem Loyalti (Akan Datang)
               </h1>
-              <p className="text-xs sm:text-sm text-blue-100 leading-snug">
+              <p className="text-xs sm:text-sm text-[#E8F6FF]/95 leading-snug">
                 Semak baki setem guna no. telefon &amp; tebus ganjaran percuma.
               </p>
             </div>
 
             {/* Segmented Mode Switcher */}
             <div
-              className="grid grid-cols-2 bg-blue-950/70 border border-blue-700/60 p-1.5 rounded-2xl gap-1.5 shrink-0"
+              className="grid grid-cols-2 bg-[#0B3D91]/45 border border-white/25 backdrop-blur-xs p-1.5 rounded-2xl gap-1.5 shrink-0"
               role="tablist"
               aria-label="Mod Paparan Setem Loyalti"
             >
@@ -1187,10 +1187,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 role="tab"
                 aria-selected={activeMode === "customer"}
                 onClick={() => setActiveMode("customer")}
-                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
                   activeMode === "customer"
-                    ? "bg-white text-blue-900 shadow-xs"
-                    : "text-blue-100 hover:bg-white/10"
+                    ? "bg-white text-[#0B3D91] shadow-sm ring-2 ring-[#7FE7D6]/70"
+                    : "text-white/90 hover:bg-white/15"
                 }`}
               >
                 <Search className="w-4 h-4 shrink-0" />
@@ -1202,10 +1202,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 role="tab"
                 aria-selected={activeMode === "team"}
                 onClick={() => setActiveMode("team")}
-                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] ${
                   activeMode === "team"
-                    ? "bg-white text-blue-900 shadow-xs"
-                    : "text-blue-100 hover:bg-white/10"
+                    ? "bg-white text-[#0B3D91] shadow-sm ring-2 ring-[#7FE7D6]/70"
+                    : "text-white/90 hover:bg-white/15"
                 }`}
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -1221,16 +1221,19 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
         {activeMode === "customer" && (
           <div className="space-y-5">
             {/* Search Card */}
-            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-xs space-y-4">
+            <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                    Semak Baki Setem Anda
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Masukkan no. telefon (cth: <span className="font-mono font-semibold text-slate-700">6012345678</span>).
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#7FE7D6] ring-2 ring-[#3BA7F2]/30 shrink-0" aria-hidden="true" />
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#0B3D91]">
+                      Semak Baki Setem Anda
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Masukkan no. telefon (cth: <span className="font-mono font-bold text-[#0B3D91]">60123456789</span>).
                   </p>
-                  <p className="text-xs font-medium text-blue-700">
+                  <p className="text-xs font-semibold text-[#0B3D91] bg-[#E8F6FF]/85 border-l-4 border-[#7FE7D6] rounded-r-lg px-3 py-1.5">
                     Fungsi semakan no. telefon &amp; tebus ganjaran akan dibuka tidak lama lagi (Akan Datang).
                   </p>
                 </div>
@@ -1240,7 +1243,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     onClick={() => handleCustomerLookup(undefined, lastCheckedPhone)}
                     disabled={customerLoading}
                     aria-label="Segar semula baki setem"
-                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 hover:bg-blue-50 flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[#3BA7F2]/30 text-[#0B3D91] hover:bg-[#E8F6FF] flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 active:scale-[0.98]"
                   >
                     <RefreshCw className={`w-4 h-4 ${customerLoading ? "animate-spin" : ""}`} />
                     <span className="hidden sm:inline">Segar Semula</span>
@@ -1250,7 +1253,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
               <form onSubmit={(e) => handleCustomerLookup(e)} className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
-                  <Phone className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Phone className="w-4 h-4 text-[#3BA7F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="customer-stamp-phone-input"
                     type="tel"
@@ -1261,15 +1264,15 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                       setCustomerPhoneInput(e.target.value);
                       if (customerError) setCustomerError("");
                     }}
-                    placeholder="Contoh: 6012345678"
-                    className="w-full min-h-[48px] pl-10 pr-10 py-3 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-sm font-semibold text-slate-900 outline-none transition-all tabular-nums"
+                    placeholder="Contoh: 60123456789"
+                    className="w-full min-h-[48px] pl-10 pr-10 py-3 rounded-xl border border-[#3BA7F2]/30 bg-[#E8F6FF]/40 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-[#0F2744] outline-none transition-all tabular-nums"
                   />
                   {customerPhoneInput && (
                     <button
                       type="button"
                       onClick={handleClearCustomerSearch}
                       aria-label="Padam nombor telefon"
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0B3D91] cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1280,16 +1283,16 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   id="customer-stamp-search-btn"
                   type="submit"
                   disabled={customerLoading}
-                  className="min-h-[48px] px-6 py-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  className="min-h-[48px] px-6 py-3 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
                 >
                   {customerLoading ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin text-[#7FE7D6]" />
                       <span>Menyemak Setem...</span>
                     </>
                   ) : (
                     <>
-                      <Search className="w-4 h-4" />
+                      <Search className="w-4 h-4 text-[#7FE7D6]" />
                       <span>Semak Setem</span>
                     </>
                   )}
@@ -1299,7 +1302,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
               {normalizedCustomerPreview && (
                 <div className="text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
                   <span>Format diseragamkan:</span>
-                  <span className="font-mono font-bold text-blue-700">
+                  <span className="font-mono font-bold text-[#0B3D91] bg-[#E8F6FF] px-2 py-0.5 rounded-full border border-[#3BA7F2]/20">
                     {normalizedCustomerPreview}
                   </span>
                 </div>
@@ -1359,24 +1362,24 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
             {customerRecord && customerRecord.found && renderStampCardVisual(customerRecord)}
 
             {/* Cara Mudah Mengumpul & Menebus Setem */}
-            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCEBFF] shadow-xs space-y-4">
-              <h3 className="font-extrabold text-sm sm:text-base text-blue-950 flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#2170D8] shrink-0" />
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] space-y-4">
+              <h3 className="font-extrabold text-sm sm:text-base text-[#0B3D91] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                 <span>Cara Mudah Mengumpul &amp; Menebus Setem</span>
               </h3>
 
               <div className="flex flex-col">
-                <div className="px-4 py-3 bg-[#F4F9FF] rounded-2xl border border-[#D4E7FF] flex items-center gap-3.5">
+                <div className="px-4 py-3 bg-[#E8F6FF]/60 rounded-2xl border border-[#3BA7F2]/20 flex items-center gap-3.5">
                   <div className="relative shrink-0">
-                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#CFE3FF] shadow-2xs flex items-center justify-center">
-                      <ShoppingBag className="w-5 h-5 text-[#2170D8]" strokeWidth={2.2} />
+                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#3BA7F2]/25 shadow-2xs flex items-center justify-center">
+                      <ShoppingBag className="w-5 h-5 text-[#0B3D91]" strokeWidth={2.2} />
                     </div>
-                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#2170D8] text-white border-2 border-[#F4F9FF] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
+                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#0B3D91] text-white border-2 border-[#7FE7D6] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
                       1
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-extrabold text-blue-950 text-xs sm:text-sm leading-snug">
+                    <h4 className="font-extrabold text-[#0B3D91] text-xs sm:text-sm leading-snug">
                       Pesan Makanan Sejuk Beku
                     </h4>
                     <p className="text-slate-600 text-xs leading-snug mt-0.5">
@@ -1386,21 +1389,21 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
 
                 <div
-                  className="ml-[38px] h-4 border-l-2 border-dashed border-[#60A5FA]"
+                  className="ml-[38px] h-4 border-l-2 border-dashed border-[#3BA7F2]/60"
                   aria-hidden="true"
                 />
 
-                <div className="px-4 py-3 bg-[#F4F9FF] rounded-2xl border border-[#D4E7FF] flex items-center gap-3.5">
+                <div className="px-4 py-3 bg-[#E8F6FF]/60 rounded-2xl border border-[#3BA7F2]/20 flex items-center gap-3.5">
                   <div className="relative shrink-0">
-                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#CFE3FF] shadow-2xs flex items-center justify-center">
-                      <Star className="w-5 h-5 text-[#2170D8] fill-[#DBEAFE]" strokeWidth={2.2} />
+                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#3BA7F2]/25 shadow-2xs flex items-center justify-center">
+                      <Star className="w-5 h-5 text-[#3BA7F2] fill-[#7FE7D6]/40" strokeWidth={2.2} />
                     </div>
-                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#2170D8] text-white border-2 border-[#F4F9FF] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
+                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#0B3D91] text-white border-2 border-[#7FE7D6] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
                       2
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-extrabold text-blue-950 text-xs sm:text-sm leading-snug">
+                    <h4 className="font-extrabold text-[#0B3D91] text-xs sm:text-sm leading-snug">
                       Kumpul Setem Digital (Akan Datang)
                     </h4>
                     <p className="text-slate-600 text-xs leading-snug mt-0.5">
@@ -1410,21 +1413,21 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
 
                 <div
-                  className="ml-[38px] h-4 border-l-2 border-dashed border-[#60A5FA]"
+                  className="ml-[38px] h-4 border-l-2 border-dashed border-[#3BA7F2]/60"
                   aria-hidden="true"
                 />
 
-                <div className="px-4 py-3 bg-[#F4F9FF] rounded-2xl border border-[#D4E7FF] flex items-center gap-3.5">
+                <div className="px-4 py-3 bg-[#E8F6FF]/60 rounded-2xl border border-[#3BA7F2]/20 flex items-center gap-3.5">
                   <div className="relative shrink-0">
-                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#CFE3FF] shadow-2xs flex items-center justify-center">
-                      <Gift className="w-5 h-5 text-[#1967D2]" strokeWidth={2.2} />
+                    <div className="w-11 h-11 rounded-2xl bg-white border border-[#3BA7F2]/25 shadow-2xs flex items-center justify-center">
+                      <Gift className="w-5 h-5 text-[#0B3D91]" strokeWidth={2.2} />
                     </div>
-                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#1967D2] text-white border-2 border-[#F4F9FF] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
+                    <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#0B3D91] text-white border-2 border-[#7FE7D6] font-extrabold flex items-center justify-center text-[10px] tabular-nums shadow-2xs">
                       3
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-extrabold text-blue-950 text-xs sm:text-sm leading-snug">
+                    <h4 className="font-extrabold text-[#0B3D91] text-xs sm:text-sm leading-snug">
                       Tebus Ganjaran
                     </h4>
                     <p className="text-slate-600 text-xs leading-snug mt-0.5">
@@ -1441,7 +1444,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   onClick={() => setIsWaModalOpen(true)}
                   aria-expanded={isWaModalOpen}
                   aria-haspopup="dialog"
-                  className="min-h-[48px] flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                  className="min-h-[48px] flex-1 py-3 px-4 bg-[#3BA7F2] hover:bg-[#0B3D91] active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Tanya Team di WhatsApp</span>
@@ -1451,7 +1454,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 <button
                   type="button"
                   onClick={onNavigateToCatalog}
-                  className="min-h-[48px] py-3 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl transition-all shadow-xs cursor-pointer"
+                  className="min-h-[48px] py-3 px-5 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white font-bold text-xs sm:text-sm rounded-xl transition-all shadow-xs cursor-pointer"
                 >
                   <span>Pesan Produk &amp; Kumpul Setem ➔</span>
                 </button>
@@ -1468,16 +1471,16 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
             {!teamAuthToken ? (
               !verifiedPinToken ? (
                 /* Langkah 1: Sahkan PIN Terlebih Dahulu */
-                <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+                <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-[#3BA7F2]/25 shadow-[0_6px_20px_rgba(11,61,145,0.08)] space-y-6">
                   <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] border border-[#7FE7D6] text-[#0B3D91] flex items-center justify-center shrink-0">
                       <Lock className="w-6 h-6" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-extrabold text-slate-900">
+                      <h2 className="text-lg font-extrabold text-[#0B3D91]">
                         Akses Panel Team
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-600 mt-0.5">
                         Masukkan PIN akses team untuk meneruskan.
                       </p>
                     </div>
@@ -1487,7 +1490,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="stamp-team-pin-input"
-                        className="block text-xs font-bold text-slate-700"
+                        className="block text-xs font-bold text-[#0B3D91]"
                       >
                         PIN Panel Team
                       </label>
@@ -1503,13 +1506,13 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                             if (pinAuthError) setPinAuthError("");
                           }}
                           placeholder="Masukkan PIN..."
-                          className="w-full min-h-[48px] pl-4 pr-12 py-3 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-sm font-bold text-slate-900 outline-none"
+                          className="w-full min-h-[48px] pl-4 pr-12 py-3 rounded-xl border border-[#3BA7F2]/30 bg-[#E8F6FF]/40 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-bold text-[#0F2744] outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPin((v) => !v)}
                           aria-label={showPin ? "Sembunyikan PIN" : "Tunjukkan PIN"}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#0B3D91]/70 hover:text-[#0B3D91] cursor-pointer"
                         >
                           {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -1528,16 +1531,16 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     <button
                       type="submit"
                       disabled={pinAuthLoading}
-                      className="w-full min-h-[48px] py-3 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-60"
+                      className="w-full min-h-[48px] py-3 px-5 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-60"
                     >
                       {pinAuthLoading ? (
                         <>
-                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <RefreshCw className="w-4 h-4 animate-spin text-[#7FE7D6]" />
                           <span>Mengesahkan PIN...</span>
                         </>
                       ) : (
                         <>
-                          <ShieldCheck className="w-4 h-4" />
+                          <ShieldCheck className="w-4 h-4 text-[#7FE7D6]" />
                           <span>Sahkan PIN</span>
                         </>
                       )}
@@ -1546,23 +1549,23 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
               ) : (
                 /* Langkah 2: Pilih Nama Ahli Team / Pengurusan Selepas PIN Disahkan */
-                <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-blue-200 shadow-xs space-y-5">
+                <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-[#3BA7F2]/30 shadow-[0_6px_20px_rgba(11,61,145,0.08)] space-y-5">
                   <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] border border-[#7FE7D6] text-[#0B3D91] flex items-center justify-center shrink-0">
                       <ShieldCheck className="w-6 h-6" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-extrabold text-slate-900">
+                      <h2 className="text-lg font-extrabold text-[#0B3D91]">
                         PIN Disahkan
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-600 mt-0.5">
                         Pilih nama ahli team atau Pengurusan untuk membuka panel.
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-700">
+                    <label className="block text-xs font-bold text-[#0B3D91]">
                       Pilih Nama Team / Pengurusan:
                     </label>
                     <div className="max-h-52 overflow-y-auto pr-1">
@@ -1575,7 +1578,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                               type="button"
                               disabled={roleSelectLoading !== null}
                               onClick={() => void handleSelectAccessRole(member)}
-                              className="min-h-[46px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-slate-50 text-slate-800 border-slate-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5 shadow-2xs"
+                              className="min-h-[46px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-[#E8F6FF]/60 text-[#0B3D91] border-[#3BA7F2]/25 hover:bg-[#0B3D91] hover:text-white hover:border-[#0B3D91] transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.98]"
                             >
                               {isSelecting ? (
                                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1603,7 +1606,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                       setVerifiedPinToken("");
                       setPinAuthError("");
                     }}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#3BA7F2]/30 text-[#0B3D91] hover:bg-[#E8F6FF] text-xs font-bold transition-colors cursor-pointer active:scale-[0.98]"
                   >
                     Kembali ke Skrin PIN
                   </button>
@@ -1721,24 +1724,24 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
               /* Unlocked Team Management Workspace */
               <div className="space-y-5">
                 {/* Active Team Greeting & Member Switcher */}
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blue-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-extrabold text-lg flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#0B3D91] text-[#7FE7D6] font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
                       {selectedTeam.charAt(0)}
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-blue-700 flex items-center gap-1.5">
+                      <div className="text-xs font-bold text-[#3BA7F2] flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5" />
                         <span>Ahli Team Aktif: {selectedTeam}</span>
                       </div>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                      <h2 className="text-lg sm:text-xl font-extrabold text-[#0B3D91]">
                         Semoga murah rezeki, {selectedTeam}!
                       </h2>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    <div className="flex flex-wrap items-center gap-1.5 bg-[#E8F6FF] border border-[#3BA7F2]/20 p-1 rounded-xl">
                       {STAMP_TEAM_MEMBERS.map((member) => (
                         <button
                           key={member}
@@ -1750,10 +1753,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                               text: `Ahli bertugas ditukar kepada ${member}. Semoga murah rezeki!`,
                             });
                           }}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
                             selectedTeam === member
-                              ? "bg-blue-600 text-white shadow-2xs"
-                              : "text-slate-700 hover:bg-white"
+                              ? "bg-[#0B3D91] text-white shadow-2xs ring-1 ring-[#7FE7D6]/70"
+                              : "text-[#0B3D91] hover:bg-white"
                           }`}
                         >
                           {member}
@@ -1764,7 +1767,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     <button
                       type="button"
                       onClick={handleLockTeamPanel}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 hover:border-red-300 hover:bg-red-50 text-slate-700 hover:text-red-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#3BA7F2]/30 hover:border-red-300 hover:bg-red-50 text-[#0B3D91] hover:text-red-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Kunci Panel</span>
@@ -1924,7 +1927,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                           setTeamSearchPhone(e.target.value);
                           setFormPhone(e.target.value);
                         }}
-                        placeholder="Masukkan no. telefon pelanggan (cth: 6012345678)"
+                        placeholder="Masukkan no. telefon pelanggan (cth: 60123456789)"
                         className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-sm font-semibold text-slate-900 outline-none tabular-nums"
                       />
                     </div>
@@ -2002,7 +2005,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
 
                 {/* Tab Pilihan Tindakan Pelanggan (1 Bahagian Aktif Sahaja) */}
-                <div className="bg-white rounded-3xl p-2 border border-slate-200 shadow-xs">
+                <div className="bg-white rounded-3xl p-2 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)]">
                   <div
                     className="grid grid-cols-3 gap-1.5"
                     role="tablist"
@@ -2017,10 +2020,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("tambah");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                         teamActionTab === "tambah"
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "text-slate-700 hover:bg-blue-50/70 hover:text-blue-800"
+                          ? "bg-[#0B3D91] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
+                          : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
                       <Plus className="w-4 h-4 shrink-0" />
@@ -2036,10 +2039,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("tebus");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                         teamActionTab === "tebus"
-                          ? "bg-emerald-600 text-white shadow-xs"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800"
+                          ? "bg-[#3BA7F2] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
+                          : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
                       <Gift className="w-4 h-4 shrink-0" />
@@ -2055,10 +2058,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("laras");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                         teamActionTab === "laras"
-                          ? "bg-blue-900 text-white shadow-xs"
-                          : "text-slate-700 hover:bg-blue-50/70 hover:text-blue-900"
+                          ? "bg-[#0B3D91] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
+                          : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
                       <SlidersHorizontal className="w-4 h-4 shrink-0" />
@@ -2098,7 +2101,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                           required
                           value={formPhone}
                           onChange={(e) => setFormPhone(e.target.value)}
-                          placeholder="6012345678"
+                          placeholder="60123456789"
                           className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm font-semibold text-slate-900 outline-none tabular-nums"
                         />
                       </div>
@@ -2453,7 +2456,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 {/* Ringkasan Pelanggan & Stamp (Bacaan Sahaja / View-Only untuk Pengurusan) */}
                 <div
                   id="team-customer-summary-section"
-                  className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden"
+                  className="bg-white rounded-3xl border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] overflow-hidden"
                 >
                   <button
                     type="button"
