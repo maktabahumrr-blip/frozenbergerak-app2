@@ -55,10 +55,14 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
 
   const canSubmit = Boolean(plannedDate && selectedArea && selectedAgent);
 
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowIso = getLocalTodayIso(tomorrowDate);
+  const isTodaySelected = plannedDate === todayIso;
+  const isTomorrowSelected = plannedDate === tomorrowIso;
+
   const handleSetTomorrow = () => {
-    const tmr = new Date();
-    tmr.setDate(tmr.getDate() + 1);
-    setPlannedDate(getLocalTodayIso(tmr));
+    setPlannedDate(tomorrowIso);
   };
 
   const handleWhatsAppBooking = () => {
@@ -87,15 +91,15 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
     >
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#3BA7F2]/25 flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 text-white flex items-start justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-start justify-between gap-3 shrink-0">
           <div className="space-y-0.5">
             <h3 id="slot-booking-title" className="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-amber-300 shrink-0" />
+              <CalendarDays className="w-5 h-5 text-[#7FE7D6] shrink-0" />
               <span>{title}</span>
             </h3>
-            <p className="text-[13px] text-blue-100 leading-snug">
+            <p className="text-[13px] text-[#E8F6FF]/90 leading-snug">
               {subtitle}
             </p>
           </div>
@@ -103,42 +107,53 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup tempahan slot"
-            className="p-2 rounded-full text-blue-100 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-all cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 bg-slate-50/60">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 bg-[#E8F6FF]/40">
           {/* Operational Note Banner */}
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/90 text-[13px] text-amber-950 flex items-start gap-2.5 leading-relaxed">
-            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-[#E8F6FF]/60 border border-[#3BA7F2]/30 text-[13px] text-slate-700 flex items-start gap-2.5 leading-relaxed">
+            <Info className="w-4 h-4 text-[#0B3D91] shrink-0 mt-0.5" />
             <div>
-              <strong className="block font-bold text-amber-900">Nota Operasi Penghantaran:</strong>
+              <strong className="flex items-center gap-1.5 font-bold text-[#0B3D91]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7FE7D6] shrink-0" />
+                <span>Nota Operasi Penghantaran:</span>
+              </strong>
               <span>Penghantaran terus ke rumah (Delivery). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.</span>
             </div>
           </div>
 
           {/* 1. Tarikh Tempahan Pilihan */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
+          <div className="bg-white p-4 rounded-xl border border-[#3BA7F2]/25 shadow-2xs space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <label htmlFor="slot-planned-date" className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4 text-blue-600" />
+              <label htmlFor="slot-planned-date" className="text-sm font-bold text-[#0B3D91] flex items-center gap-1.5">
+                <CalendarDays className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                 <span>1. Pilih Tarikh Rancangan Anda:</span>
               </label>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setPlannedDate(todayIso)}
-                  className="px-3 py-1.5 text-[13px] font-bold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                  className={`px-3 py-1.5 text-[13px] font-bold rounded-xl border transition-all cursor-pointer active:scale-[0.98] ${
+                    isTodaySelected
+                      ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-2xs"
+                      : "bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border-[#3BA7F2]/30"
+                  }`}
                 >
                   Hari Ini
                 </button>
                 <button
                   type="button"
                   onClick={handleSetTomorrow}
-                  className="px-3 py-1.5 text-[13px] font-bold bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors cursor-pointer"
+                  className={`px-3 py-1.5 text-[13px] font-bold rounded-xl border transition-all cursor-pointer active:scale-[0.98] ${
+                    isTomorrowSelected
+                      ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-2xs"
+                      : "bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border-[#3BA7F2]/30"
+                  }`}
                 >
                   Esok
                 </button>
@@ -151,11 +166,14 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
               min={todayIso}
               value={plannedDate}
               onChange={(e) => setPlannedDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm sm:text-base font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm sm:text-base font-bold text-[#0B3D91] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
             />
             {plannedDate && (
-              <div className="text-[13px] font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-100">
-                Tarikh dipilih: <strong>{formatIsoDateMalay(plannedDate)}</strong>
+              <div className="text-[13px] font-semibold text-[#0B3D91] bg-[#E8F6FF]/75 px-3.5 py-2 rounded-xl border border-[#3BA7F2]/25 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#7FE7D6] shrink-0" />
+                <span>
+                  Tarikh dipilih: <strong>{formatIsoDateMalay(plannedDate)}</strong>
+                </span>
               </div>
             )}
           </div>
@@ -176,42 +194,42 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
           />
 
           {/* 3. Kaedah & Maklumat Ringkas */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
-            <label className="block text-sm font-bold text-slate-800">
+          <div className="bg-white p-4 rounded-xl border border-[#3BA7F2]/25 shadow-2xs space-y-3.5">
+            <label className="block text-sm font-bold text-[#0B3D91]">
               3. Kaedah &amp; Maklumat Pelanggan (Pilihan):
             </label>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl">
               <button
                 type="button"
                 onClick={() => setDeliveryType("penghantaran")}
-                className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                   deliveryType === "penghantaran"
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    ? "bg-[#0B3D91] text-white shadow-sm"
+                    : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                 }`}
               >
-                <Truck className="w-4 h-4" />
+                <Truck className="w-4 h-4 shrink-0" />
                 <span>Delivery ke Rumah</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDeliveryType("ambil_sendiri")}
-                className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                   deliveryType === "ambil_sendiri"
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    ? "bg-[#0B3D91] text-white shadow-sm"
+                    : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                 }`}
               >
-                <Store className="w-4 h-4" />
+                <Store className="w-4 h-4 shrink-0" />
                 <span>Pickup &lt; 11 PG</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-slate-400" />
+                <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#3BA7F2]" />
                   <span>Nama Anda:</span>
                 </label>
                 <input
@@ -219,13 +237,13 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="cth. Pn. Aisyah"
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#3BA7F2]" />
                   <span>No. Telefon:</span>
                 </label>
                 <input
@@ -233,15 +251,15 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="cth. 012-3456789"
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                 />
               </div>
             </div>
 
             {deliveryType === "penghantaran" && (
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#3BA7F2]" />
                   <span>Alamat / Taman:</span>
                 </label>
                 <input
@@ -249,14 +267,14 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="cth. Taman Desa Cempaka, Nilai"
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                <FileText className="w-3.5 h-3.5 text-slate-400" />
+              <label className="block text-[13px] font-bold text-[#0B3D91] mb-1.5 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-[#3BA7F2]" />
                 <span>Catatan Produk / Anggaran Awal:</span>
               </label>
               <input
@@ -264,17 +282,17 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="cth. Nak booking slot hari Sabtu pagi"
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
               />
             </div>
           </div>
         </div>
 
         {/* Footer CTA */}
-        <div className="p-4 bg-white border-t border-slate-200 space-y-2.5 shrink-0">
+        <div className="p-4 bg-white border-t border-[#3BA7F2]/20 space-y-2.5 shrink-0">
           {!canSubmit && (
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B3D91] bg-[#E8F6FF]/60 border border-[#3BA7F2]/30 rounded-xl px-3.5 py-2.5">
+              <AlertCircle className="w-4 h-4 text-[#0B3D91] shrink-0" />
               <span>
                 {!selectedArea
                   ? "Sila pilih Kawasan dan Agen bertugas terlebih dahulu."
@@ -289,7 +307,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
             type="button"
             onClick={handleWhatsAppBooking}
             disabled={!canSubmit}
-            className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed"
+            className="w-full py-3.5 px-4 rounded-xl bg-[#0B3D91] hover:bg-[#093278] disabled:bg-slate-100 disabled:text-slate-500 disabled:border disabled:border-slate-200 disabled:shadow-none text-white font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100"
           >
             <MessageCircle className="w-5 h-5 fill-current" />
             <span>
