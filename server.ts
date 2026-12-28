@@ -2379,10 +2379,7 @@ async function fetchProductsFromGoogleSheet(
       "AllTimePromo",
       "Alltime Promo",
       "All-Time Promo",
-      "All_Time_Promo",
-      "Promo",
-      "PROMO",
-      "Promosi"
+      "All_Time_Promo"
     ]);
     if (csv) {
       const rows = parseCSV(csv);
@@ -2492,16 +2489,7 @@ async function fetchPromosFromGoogleSheet(forceRefresh = false): Promise<{ promo
     "All-Time Promo",
     "All_Time_Promo",
     "All Time Promos",
-    "AllTimePromos",
-    "Promo",
-    "PROMO",
-    "Promosi",
-    "PROMOSI",
-    "Promos",
-    "Tawaran",
-    "Diskaun",
-    "Sheet2",
-    "Sheet3"
+    "AllTimePromos"
   ];
   let csvData: string | null = null;
 
@@ -2540,27 +2528,10 @@ async function fetchPromosFromGoogleSheet(forceRefresh = false): Promise<{ promo
     if (cachedPromos && cachedPromos.length > 0) {
       return { promos: cachedPromos, source: "stale_cache" };
     }
-    // If no dedicated Alltimepromo tab was found in Google Sheet, check if standard products list has promoPrice
-    try {
-      const { products } = await fetchProductsFromGoogleSheet(forceRefresh);
-      const fallbackPromos: ParsedPromo[] = products
-        .filter(p => (p.promoPrice && p.promoPrice > 0 && p.originalPrice && p.promoPrice < p.originalPrice) || (p.promoPrice && p.promoPrice > 0))
-        .map(p => ({
-          id: p.id,
-          title: p.name,
-          description: p.description,
-          imageUrl: p.cookedImageUrl || p.imageUrl || p.packagingImageUrl,
-          originalPrice: p.originalPrice,
-          promoPrice: p.promoPrice,
-          status: p.inStock ? "Aktif" : "Habis",
-          unit: p.unit
-        }));
-      cachedPromos = fallbackPromos;
-      lastPromoFetchTime = now;
-      return { promos: fallbackPromos, source: "products_fallback" };
-    } catch {
-      return { promos: [], source: "empty" };
-    }
+    // No dedicated Alltimepromo tab found — do not fall back to regular discounted products
+    cachedPromos = [];
+    lastPromoFetchTime = now;
+    return { promos: [], source: "alltimepromo_sheet" };
   }
 
   const rows = parseCSV(csvData);

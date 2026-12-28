@@ -65,7 +65,7 @@ function normalizePromoItem(raw: any, idx: number, prefix: string): PromoItem {
   };
 }
 
-function isPromoActiveStatus(status: any): boolean {
+export function isPromoActiveStatus(status: any): boolean {
   const s = String(status || "").trim().toLowerCase();
   if (!s) return true;
   const inactive =
@@ -728,10 +728,7 @@ export async function fetchLiveCatalog(
             "AllTimePromo",
             "Alltime Promo",
             "All-Time Promo",
-            "All_Time_Promo",
-            "Promo",
-            "PROMO",
-            "Promosi"
+            "All_Time_Promo"
           ]);
           if (csvText) {
             alltimeItems = parseTabCsvSafely(csvText, "alltimepromo");
@@ -981,6 +978,10 @@ export async function fetchLivePromos(
         });
         const apiData = await parseJsonIfValid(apiRes);
         if (apiData && Array.isArray(apiData.promos)) {
+          if (apiData.source === "products_fallback") {
+            clearCache();
+            return { promos: [], source: apiData.source, confirmedEmpty: true };
+          }
           const normalized = apiData.promos
             .map((p: any, i: number) => normalizePromoItem(p, i, "PROMO"))
             .filter((p: PromoItem) => Boolean(p.title) && isPromoActiveStatus(p.status));
@@ -1027,10 +1028,7 @@ export async function fetchLivePromos(
           "AllTimePromo",
           "Alltime Promo",
           "All-Time Promo",
-          "All_Time_Promo",
-          "Promo",
-          "PROMO",
-          "Promosi"
+          "All_Time_Promo"
         ]);
         if (csvText) {
           const rows = parseCSVLines(csvText);

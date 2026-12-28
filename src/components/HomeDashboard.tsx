@@ -138,17 +138,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return promos.filter((p) => p && String(p.title || "").trim().length > 0);
       }
       const safeProducts = Array.isArray(products) ? products : [];
-      // Fallback: Use products categorized as All Time Promo or products with promoPrice
+      // Fallback: Only use products explicitly categorized as All Time Promo
       return safeProducts
         .filter((p) => {
           if (!p) return false;
-          const catLower = String(p.category || "").toLowerCase();
-          const isAllTimeCat = catLower.includes("all time promo") || catLower.includes("alltimepromo");
-          const hasPromoPrice = Boolean(
-            (p.promoPrice && p.originalPrice && p.promoPrice < p.originalPrice) ||
-            (p.promoPrice && p.promoPrice > 0)
+          const catNormalized = String(p.category || "")
+            .replace(/[-_]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .toLowerCase();
+          return (
+            catNormalized === "all time promo" ||
+            catNormalized === "alltimepromo" ||
+            catNormalized === "alltime promo"
           );
-          return isAllTimeCat || hasPromoPrice;
         })
         .map((p) => ({
           id: p?.id || `PROMO-${Math.random()}`,

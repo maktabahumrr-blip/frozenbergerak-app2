@@ -24,7 +24,8 @@ import {
   fetchLiveBanners,
   readCachedPromos,
   readCachedBanners,
-  buildCategoriesFromProducts
+  buildCategoriesFromProducts,
+  isPromoActiveStatus
 } from "./data/catalogData";
 import { Navbar } from "./components/Navbar";
 import { Sidebar } from "./components/Sidebar";
@@ -639,20 +640,23 @@ export default function App() {
       const extraPromoProducts: Product[] = [];
       const allPromos = [...safePromos, ...safeSeasonalPromos];
 
+      const normalizeKey = (value: unknown) =>
+        String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+
       allPromos.forEach((pr) => {
         if (!pr || !pr.id) return;
-        const promoTitle = String(pr.title || "").trim().toLowerCase();
-        const promoId = String(pr.id || "").toLowerCase();
+        const promoTitle = normalizeKey(pr.title);
+        const promoId = normalizeKey(pr.id);
 
         const exists = safeProducts.some(
           (p) =>
-            (p?.id && String(p.id).toLowerCase() === promoId) ||
-            (p?.name && promoTitle && String(p.name).trim().toLowerCase() === promoTitle)
+            (p?.id && promoId && normalizeKey(p.id) === promoId) ||
+            (p?.name && promoTitle && normalizeKey(p.name) === promoTitle)
         );
         const isAlreadyInExtra = extraPromoProducts.some(
           (p) =>
-            (p?.id && String(p.id).toLowerCase() === promoId) ||
-            (p?.name && promoTitle && String(p.name).trim().toLowerCase() === promoTitle)
+            (p?.id && promoId && normalizeKey(p.id) === promoId) ||
+            (p?.name && promoTitle && normalizeKey(p.name) === promoTitle)
         );
         if (!exists && !isAlreadyInExtra) {
           const isSeasonal = safeSeasonalPromos.some((sp) => sp?.id === pr.id);
@@ -701,32 +705,36 @@ export default function App() {
       const normalizedActiveCat = String(activeCategoryId || "all").replace(/\s+/g, " ").trim().toLowerCase();
       const queryTokens = searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
 
+      const normalizeKey = (value: unknown) =>
+        String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const isExactAllTimePromoCategory = (category: unknown) => {
+        const normalized = normalizeKey(category).replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+        return (
+          normalized === "all time promo" ||
+          normalized === "alltimepromo" ||
+          normalized === "alltime promo"
+        );
+      };
+
       return safeMerged.filter((item) => {
         if (!item) return false;
-        const itemName = String(item?.name || "").toLowerCase();
-        const itemCategory = String(item?.category || "").replace(/\s+/g, " ").trim().toLowerCase();
-        const itemId = String(item?.id || "").toLowerCase();
+        const itemName = normalizeKey(item?.name);
+        const itemCategory = normalizeKey(item?.category);
+        const itemId = normalizeKey(item?.id);
 
         // Promo filter (All Time Promo or Seasonal Promo)
         if (activePromoFilter === "alltime") {
-          const isAllTimeCategory = itemCategory.includes("all time promo") || itemCategory.includes("alltimepromo");
-          const isDisc = Boolean(
-            (item.promoPrice && item.originalPrice && item.promoPrice < item.originalPrice) ||
-            (item.promoPrice && item.promoPrice > 0)
-          );
-          const matchesPromoTab = safePromos.some(
-            (pr) => {
-              const prTitle = String(pr?.title || "").trim().toLowerCase();
-              const prId = String(pr?.id || "").toLowerCase();
-              return (
-                prTitle === itemName ||
-                prId === itemId ||
-                (prTitle && itemName.includes(prTitle)) ||
-                (itemName && prTitle.includes(itemName))
-              );
-            }
-          );
-          if (!isAllTimeCategory && !isDisc && !matchesPromoTab && !item.isPopular) {
+          const isAllTimeCategory = isExactAllTimePromoCategory(itemCategory);
+          const matchesPromoTab = safePromos.some((pr) => {
+            if (!pr || !isPromoActiveStatus(pr.status)) return false;
+            const prTitle = normalizeKey(pr.title);
+            const prId = normalizeKey(pr.id);
+            return Boolean(
+              (prId && itemId && prId === itemId) ||
+              (prTitle && itemName && prTitle === itemName)
+            );
+          });
+          if (!isAllTimeCategory && !matchesPromoTab) {
             return false;
           }
         }
@@ -1235,7 +1243,9 @@ export default function App() {
                   <p className="text-xs text-slate-500">
                     {searchQuery
                       ? `Tiada produk sepadan dengan "${searchQuery}"${activeCategoryId !== "all" ? ` dalam kategori ${activeCategoryId}` : ""}.`
-                      : "Tiada produk dalam kategori yang dipilih."}
+                      : activePromoFilter === "alltime"
+                        ? "Tiada produk All Time Promo buat masa ini."
+                        : "Tiada produk dalam kategori yang dipilih."}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     {searchQuery && (activeCategoryId !== "all" || activePromoFilter || showPopularOnly) && (
