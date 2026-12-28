@@ -12,7 +12,9 @@ import {
   WifiOff, 
   ArrowLeft,
   Flame,
-  Sun
+  Sun,
+  LayoutGrid,
+  List
 } from "lucide-react";
 import { Product, Category, CartItem, StoreConfig, PromoItem, BannerItem } from "./types";
 import {
@@ -53,6 +55,7 @@ interface LoggedInMemberInfo {
 }
 
 const ACTIVE_VIEW_STORAGE_KEY = "frozenbergerak_active_view";
+const CATALOG_VIEW_MODE_STORAGE_KEY = "frozenbergerak_catalog_view_mode";
 const VALID_NAV_VIEWS: NavView[] = ["home", "catalog", "schedule", "loyalty", "feedback"];
 
 function isValidNavView(val: unknown): val is NavView {
@@ -216,6 +219,25 @@ export default function App() {
   const [activePromoFilter, setActivePromoFilter] = useState<"alltime" | "seasonal" | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showPopularOnly, setShowPopularOnly] = useState<boolean>(false);
+  const [catalogViewMode, setCatalogViewMode] = useState<"grid" | "list">(() => {
+    try {
+      const saved =
+        typeof window !== "undefined" && window.localStorage
+          ? localStorage.getItem(CATALOG_VIEW_MODE_STORAGE_KEY)
+          : null;
+      return saved === "list" ? "list" : "grid";
+    } catch {
+      return "grid";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        localStorage.setItem(CATALOG_VIEW_MODE_STORAGE_KEY, catalogViewMode);
+      }
+    } catch {}
+  }, [catalogViewMode]);
 
   // Cart & Modals
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -937,6 +959,8 @@ export default function App() {
             setActiveView("schedule");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
+          teamMemberName={loggedInMember?.name ?? null}
+          teamMemberRole={loggedInMember?.role ?? null}
         />
       </div>
 
@@ -950,8 +974,6 @@ export default function App() {
             seasonalPromos={seasonalPromos}
             banners={banners}
             stampCount={stampCount}
-            teamMemberName={loggedInMember?.name ?? null}
-            teamMemberRole={loggedInMember?.role ?? null}
             storeConfig={storeConfig}
             isLoading={loading}
             onNavigateToCatalog={handleNavigateToCatalog}
@@ -1049,19 +1071,58 @@ export default function App() {
                         setSearchQuery("");
                         setShowPopularOnly(false);
                       }}
-                      className="text-[11px] sm:text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      className="text-[11px] sm:text-xs font-bold text-[#0B3D91] hover:bg-[#3BA7F2]/20 bg-[#E8F6FF] px-2.5 py-1.5 rounded-xl border border-[#3BA7F2]/25 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
                     >
                       Padam
                     </button>
                   )}
+
+                  {/* View Mode Toggle: 2-Column Grid vs 1-Column List */}
+                  <div
+                    role="group"
+                    aria-label="Pilih paparan katalog"
+                    className="inline-flex items-center p-0.5 rounded-xl bg-[#E8F6FF] border border-[#3BA7F2]/25 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      id="catalog-view-grid-btn"
+                      onClick={() => setCatalogViewMode("grid")}
+                      aria-label="Paparan grid 2 kolum"
+                      aria-pressed={catalogViewMode === "grid"}
+                      title="Grid 2 kolum"
+                      className={`p-1.5 rounded-lg transition-all cursor-pointer active:scale-[0.98] ${
+                        catalogViewMode === "grid"
+                          ? "bg-[#0B3D91] text-white shadow-2xs"
+                          : "text-[#0B3D91]/70 hover:text-[#0B3D91] hover:bg-white/70"
+                      }`}
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      id="catalog-view-list-btn"
+                      onClick={() => setCatalogViewMode("list")}
+                      aria-label="Paparan senarai 1 kolum"
+                      aria-pressed={catalogViewMode === "list"}
+                      title="Senarai 1 kolum"
+                      className={`p-1.5 rounded-lg transition-all cursor-pointer active:scale-[0.98] ${
+                        catalogViewMode === "list"
+                          ? "bg-[#0B3D91] text-white shadow-2xs"
+                          : "text-[#0B3D91]/70 hover:text-[#0B3D91] hover:bg-white/70"
+                      }`}
+                    >
+                      <List className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => fetchData(true)}
                     disabled={isRefreshing}
                     aria-label="Segar semula katalog produk"
-                    className="text-[11px] sm:text-xs font-semibold text-slate-700 hover:text-blue-700 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg shadow-2xs hover:bg-blue-50/50 transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="text-[11px] sm:text-xs font-semibold text-[#0B3D91] hover:bg-[#E8F6FF] bg-white border border-[#3BA7F2]/25 px-2.5 py-1.5 rounded-xl shadow-2xs transition-all inline-flex items-center gap-1 cursor-pointer whitespace-nowrap active:scale-[0.98]"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-600" : ""}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 text-[#3BA7F2] ${isRefreshing ? "animate-spin" : ""}`} />
                     <span className="hidden sm:inline">Segar Semula</span>
                   </button>
                 </div>
@@ -1240,7 +1301,13 @@ export default function App() {
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-5">
+                        <div
+                          className={
+                            catalogViewMode === "list"
+                              ? "grid grid-cols-1 gap-2.5 sm:gap-3.5"
+                              : "grid grid-cols-2 gap-2 sm:gap-4 lg:gap-5"
+                          }
+                        >
                           {group.items.map((product) => {
                             if (!product) return null;
                             const cartItem = (Array.isArray(cart) ? cart : []).find(
@@ -1253,6 +1320,7 @@ export default function App() {
                                 product={product}
                                 whatsappNumber={whatsappNumber}
                                 hidePrice={isSeasonalCard}
+                                viewMode={catalogViewMode}
                                 onViewDetails={(p) =>
                                   setSelectedProduct(isSeasonalCard ? { ...p, hidePrice: true } : p)
                                 }
@@ -1269,7 +1337,13 @@ export default function App() {
                     ))}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-5">
+                  <div
+                    className={
+                      catalogViewMode === "list"
+                        ? "grid grid-cols-1 gap-2.5 sm:gap-3.5"
+                        : "grid grid-cols-2 gap-2 sm:gap-4 lg:gap-5"
+                    }
+                  >
                     {(filteredProducts || []).map((product) => {
                       if (!product) return null;
                       const cartItem = (Array.isArray(cart) ? cart : []).find(
@@ -1287,6 +1361,7 @@ export default function App() {
                           product={cardProduct}
                           whatsappNumber={whatsappNumber}
                           hidePrice={isSeasonalCard}
+                          viewMode={catalogViewMode}
                           onViewDetails={(p) =>
                             setSelectedProduct(isSeasonalCard ? { ...p, hidePrice: true } : p)
                           }

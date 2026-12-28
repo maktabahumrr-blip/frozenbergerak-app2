@@ -34,8 +34,6 @@ interface HomeDashboardProps {
   onOpenFeedback?: () => void;
   onOpenCart?: () => void;
   cartCount?: number;
-  teamMemberName?: string | null;
-  teamMemberRole?: "admin" | "team" | null;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -53,8 +51,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigateView,
   onViewProductDetails,
   onAddToCart,
-  teamMemberName = null,
-  teamMemberRole = null,
 }) => {
   const allTimeCarouselRef = useRef<HTMLDivElement | null>(null);
   const seasonalCarouselRef = useRef<HTMLDivElement | null>(null);
@@ -355,73 +351,40 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* 0B. 🎁 KAD SETEM LOYALTI + PINTASAN JADUAL & TEMPAH SLOT     */}
       {/* ============================================================ */}
       <motion.section variants={itemVariants} className="space-y-3">
-        {teamMemberName ? (
-          <div
-            id="home-team-greeting-bar"
-            className="w-full py-2.5 px-3.5 rounded-2xl bg-white border border-[#3BA7F2]/20 shadow-[0_4px_14px_rgba(11,61,145,0.05)] flex items-center gap-3"
-          >
-            {/* Emoji Perempuan Bertudung (Hijab) di dalam bulatan lembut */}
-            <div
-              className="w-11 h-11 p-2 rounded-full bg-[#E8F6FF] flex items-center justify-center shrink-0 text-2xl leading-none select-none"
-              aria-hidden="true"
-            >
-              🧕
+        {/* Kad Ringkas Setem Loyalti (Ocean Breeze) */}
+        <button
+          id="home-loyalty-capsule"
+          type="button"
+          onClick={() => onNavigateView?.("loyalty")}
+          className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl bg-white hover:bg-[#F5FBFF] border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer group"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-xl bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center shrink-0 shadow-xs">
+              <Gift className="w-5 h-5" />
             </div>
-
-            <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="font-greeting text-sm sm:text-base font-semibold text-[#0F2744] leading-snug">
-                Semoga murah rezeki,{" "}
-                <span className="font-greeting-name text-[#0B3D91] font-semibold italic">
-                  {teamMemberName}
+            <div className="text-left min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
+                  Setem Loyalti (Akan Datang)
                 </span>
-              </p>
-              <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide shrink-0 ${
-                  teamMemberRole === "admin"
-                    ? "bg-[#7FE7D6] text-[#0B3D91]"
-                    : "bg-[#0B3D91] text-white"
-                }`}
-              >
-                {teamMemberRole === "admin" ? "Admin" : "Pasukan"}
-              </span>
+                <span className="text-[10px] sm:text-[11px] font-extrabold text-[#0B3D91] bg-[#E8F6FF] border border-[#3BA7F2]/25 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
+                  Setem: {displayStampCount} / 10
+                </span>
+              </div>
+              <div className="w-full max-w-[220px] h-2 bg-[#E8F6FF] rounded-full overflow-hidden mt-2 border border-[#3BA7F2]/15">
+                <div
+                  className="h-full bg-gradient-to-r from-[#3BA7F2] to-[#7FE7D6] rounded-full transition-all duration-300"
+                  style={{ width: `${(displayStampCount / 10) * 100}%` }}
+                />
+              </div>
             </div>
           </div>
-        ) : (
-          /* Kad Ringkas Setem Loyalti (Pelanggan Biasa - Ocean Breeze) */
-          <button
-            id="home-loyalty-capsule"
-            type="button"
-            onClick={() => onNavigateView?.("loyalty")}
-            className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl bg-white hover:bg-[#F5FBFF] border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer group"
-          >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-xl bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center shrink-0 shadow-xs">
-                <Gift className="w-5 h-5" />
-              </div>
-              <div className="text-left min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <span className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
-                    Setem Loyalti (Akan Datang)
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-extrabold text-[#0B3D91] bg-[#E8F6FF] border border-[#3BA7F2]/25 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
-                    Setem: {displayStampCount} / 10
-                  </span>
-                </div>
-                <div className="w-full max-w-[220px] h-2 bg-[#E8F6FF] rounded-full overflow-hidden mt-2 border border-[#3BA7F2]/15">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#3BA7F2] to-[#7FE7D6] rounded-full transition-all duration-300"
-                    style={{ width: `${(displayStampCount / 10) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
 
-            <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#0B3D91] group-hover:text-[#3BA7F2] shrink-0 transition-colors">
-              <span>Tebus</span>
-              <ChevronRight className="w-4 h-4" />
-            </span>
-          </button>
-        )}
+          <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#0B3D91] group-hover:text-[#3BA7F2] shrink-0 transition-colors">
+            <span>Tebus</span>
+            <ChevronRight className="w-4 h-4" />
+          </span>
+        </button>
 
         {/* 2 Kad Tindakan Utama Bersebelahan */}
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
