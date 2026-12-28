@@ -1407,6 +1407,7 @@ export default function App() {
           <LoyaltyView
             storeConfig={storeConfig}
             stampCount={stampCount}
+            loggedInMember={loggedInMember}
             onNavigateToCatalog={() => handleNavigateToCatalog("all")}
           />
         </div>

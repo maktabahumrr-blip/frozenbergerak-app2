@@ -135,6 +135,67 @@ function verifyToken(token, expectedScope) {
   }
 }
 
+function resolveStampTeamFromIdentity(rawName, rawEmail) {
+  const combined = `${String(rawName || "").toLowerCase()} ${String(rawEmail || "").toLowerCase()}`;
+  if (combined.includes("nazihah") || combined.includes("izyan") || combined.includes("anaghurabak")) {
+    return "Nazihah";
+  }
+  if (combined.includes("ahda")) return "Ahda";
+  if (combined.includes("husna") || combined.includes("ummuanas")) return "Husna";
+  if (combined.includes("alia")) return "Alia";
+  return "Nazihah";
+}
+
+function verifyUnifiedSessionToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, body, signature] = parts;
+
+  // 1. HMAC-signed session token from Jadual login
+  const expectedSignature = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`${header}.${body}`)
+    .digest("base64url");
+  try {
+    const sigBuf = Buffer.from(signature, "utf-8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf-8");
+    if (sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+      if (payload.exp && Date.now() > payload.exp) return null;
+      if (payload.role === "admin" || payload.role === "team") {
+        return {
+          team: resolveStampTeamFromIdentity(payload.name, payload.email),
+          role: payload.role,
+        };
+      }
+    }
+  } catch {
+    // continue to Firebase ID token check
+  }
+
+  // 2. Firebase ID token from Jadual Google/Email login
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+    const email = String(payload.email || "").toLowerCase();
+    const isFirebase =
+      (payload.iss && String(payload.iss).includes("securetoken.google.com")) ||
+      (payload.aud && String(payload.aud).includes("frozen-bergerak"));
+    const expMs = payload.exp ? (payload.exp > 1e11 ? payload.exp : payload.exp * 1000) : 0;
+    if (expMs && Date.now() > expMs) return null;
+    if (email || isFirebase) {
+      return {
+        team: resolveStampTeamFromIdentity(payload.name, email || payload.sub),
+        role: email === "maktabahumrr@gmail.com" ? "admin" : "team",
+      };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
 function extractBearerToken(event) {
   const authHeader = event?.headers?.authorization || event?.headers?.Authorization || "";
   if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
@@ -515,15 +576,18 @@ export const handler = async (event) => {
       );
     }
     const verifiedSession = verifyToken(bearer, "stamp_team");
-    const sessionTeam = normalizeStampAccessMember(verifiedSession?.team);
-    if (!verifiedSession || !sessionTeam) {
+    const unifiedSession = verifiedSession ? null : verifyUnifiedSessionToken(bearer);
+    const sessionTeam =
+      normalizeStampAccessMember(verifiedSession?.team) ||
+      normalizeStampAccessMember(unifiedSession?.team);
+    if ((!verifiedSession && !unifiedSession) || !sessionTeam) {
       return jsonResponse(
         403,
         {
           ok: false,
           success: false,
           code: "STAMP_SESSION_INVALID",
-          error: "Sesi Panel Team telah tamat atau tidak sah. Sila masukkan PIN Team semula.",
+          error: "Sesi Panel Team telah tamat atau tidak sah. Sila log masuk semula di Jadual atau masukkan PIN Team.",
         },
         headers
       );

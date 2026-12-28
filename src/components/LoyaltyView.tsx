@@ -35,9 +35,7 @@ import { StoreConfig } from "../types";
 import { DigitalStampCard } from "./DigitalStampCard";
 import { COVERAGE_AREA_FULL_NAMES, TEAM_WHATSAPP_CONTACTS } from "../data/deliveryAgents";
 import {
-  STAMP_ACCESS_MEMBERS,
   STAMP_TEAM_MEMBERS,
-  StampAccessMember,
   StampCustomerRecord,
   StampCustomerSummaryItem,
   StampTeamMember,
@@ -55,6 +53,7 @@ import {
 interface LoyaltyViewProps {
   storeConfig: StoreConfig | null;
   stampCount?: number;
+  loggedInMember?: { name: string; role: "admin" | "team" } | null;
   onNavigateToCatalog: () => void;
 }
 
@@ -88,8 +87,61 @@ function extractPhoneFromLoyaltyUrl(): string {
   return isValidMalaysianPhone(normalized) ? normalized : "";
 }
 
+function resolveStampTeamMember(rawName?: string | null, rawEmail?: string | null): StampTeamMember | null {
+  const combined = `${String(rawName || "").toLowerCase()} ${String(rawEmail || "").toLowerCase()}`;
+  if (combined.includes("nazihah") || combined.includes("izyan") || combined.includes("anaghurabak")) {
+    return "Nazihah";
+  }
+  if (combined.includes("ahda")) return "Ahda";
+  if (combined.includes("husna") || combined.includes("ummuanas")) return "Husna";
+  if (combined.includes("alia")) return "Alia";
+  return null;
+}
+
+function readUnifiedScheduleAuth(loggedInMember?: { name: string; role: "admin" | "team" } | null): {
+  token: string;
+  team: StampTeamMember | null;
+  displayName: string;
+  role: "admin" | "team";
+} | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const rawToken = localStorage.getItem("fb_auth_token")?.trim() || "";
+    if (!rawToken) return null;
+
+    if (loggedInMember) {
+      return {
+        token: rawToken,
+        team: resolveStampTeamMember(loggedInMember.name),
+        displayName: loggedInMember.name,
+        role: loggedInMember.role,
+      };
+    }
+
+    const rawUser = localStorage.getItem("fb_auth_user");
+    if (!rawUser) return null;
+    const parsed = JSON.parse(rawUser);
+    if (!parsed || !parsed.email) return null;
+    const role: "admin" | "team" =
+      parsed.role === "admin" || String(parsed.email).toLowerCase() === "maktabahumrr@gmail.com"
+        ? "admin"
+        : "team";
+    if (parsed.role !== "team" && role !== "admin") return null;
+    const team = resolveStampTeamMember(parsed.name, parsed.email);
+    return {
+      token: rawToken,
+      team,
+      displayName: team || String(parsed.name || parsed.email).trim(),
+      role,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   storeConfig: _storeConfig,
+  loggedInMember = null,
   onNavigateToCatalog,
 }) => {
   const [directLinkPhone, setDirectLinkPhone] = useState<string>(() =>
@@ -174,18 +226,45 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   };
 
   // =========================================================================
-  // 2. PANEL PENGURUSAN TEAM (DILINDUNGI PIN RINGKAS DI SERVER)
+  // 2. PANEL TEAM (BERKONGSI SESI LOG MASUK JADUAL / FALLBACK PIN)
   // =========================================================================
-  const [activeAccessRole, setActiveAccessRole] = useState<StampAccessMember>("Nazihah");
-  const [selectedTeam, setSelectedTeam] = useState<StampTeamMember>("Nazihah");
+  const [unifiedAuth, setUnifiedAuth] = useState(() => readUnifiedScheduleAuth(loggedInMember));
+  const [unifiedSessionRejected, setUnifiedSessionRejected] = useState<boolean>(false);
+  const [selectedTeam, setSelectedTeam] = useState<StampTeamMember>(
+    () => readUnifiedScheduleAuth(loggedInMember)?.team || "Nazihah"
+  );
   const [verifiedPinToken, setVerifiedPinToken] = useState<string>("");
-  const [roleSelectLoading, setRoleSelectLoading] = useState<StampAccessMember | null>(null);
+  const [roleSelectLoading, setRoleSelectLoading] = useState<StampTeamMember | null>(null);
   const [teamAuthToken, setTeamAuthToken] = useState<string>("");
+
+  const activeUnifiedToken = !unifiedSessionRejected ? unifiedAuth?.token || "" : "";
+  const isUsingUnifiedSession = Boolean(activeUnifiedToken);
+  const effectiveTeamToken = activeUnifiedToken || teamAuthToken;
 
   const [pinInput, setPinInput] = useState<string>("");
   const [showPin, setShowPin] = useState<boolean>(false);
   const [pinAuthLoading, setPinAuthLoading] = useState<boolean>(false);
   const [pinAuthError, setPinAuthError] = useState<string>("");
+
+  useEffect(() => {
+    const syncUnifiedSession = () => {
+      const next = readUnifiedScheduleAuth(loggedInMember);
+      setUnifiedAuth(next);
+      if (next?.team) {
+        setSelectedTeam(next.team);
+      }
+      if (!next) {
+        setUnifiedSessionRejected(false);
+      }
+    };
+    syncUnifiedSession();
+    window.addEventListener("storage", syncUnifiedSession);
+    window.addEventListener("focus", syncUnifiedSession);
+    return () => {
+      window.removeEventListener("storage", syncUnifiedSession);
+      window.removeEventListener("focus", syncUnifiedSession);
+    };
+  }, [loggedInMember]);
 
   // Team workspace search & active customer
   const [teamSearchPhone, setTeamSearchPhone] = useState<string>("");
@@ -243,7 +322,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   }, [summaryCustomers, summaryQuery]);
 
   const refreshTeamSummary = async (tokenOverride?: string) => {
-    const activeToken = tokenOverride || teamAuthToken;
+    const activeToken = tokenOverride || effectiveTeamToken;
     if (!activeToken) return;
     setSummaryLoading(true);
     setSummaryError("");
@@ -259,9 +338,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   };
 
   useEffect(() => {
-    if (!teamAuthToken) return;
-    void refreshTeamSummary(teamAuthToken);
-  }, [teamAuthToken]);
+    if (!effectiveTeamToken) return;
+    void refreshTeamSummary(effectiveTeamToken);
+  }, [effectiveTeamToken]);
 
   const applyAreaToForm = (areaText: string) => {
     const trimmed = areaText.trim();
@@ -312,25 +391,21 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     }
   };
 
-  const handleSelectAccessRole = async (member: StampAccessMember) => {
+  const handleSelectAccessRole = async (member: StampTeamMember) => {
     if (!verifiedPinToken || roleSelectLoading) return;
     setPinAuthError("");
     setRoleSelectLoading(member);
     try {
       const res = await selectStampAccessRole(verifiedPinToken, member);
       setTeamAuthToken(res.token);
-      setActiveAccessRole(res.team);
       setVerifiedPinToken("");
-      if (res.team === "Pengurusan") {
-        setIsSummaryOpen(true);
-        setTeamNotice(null);
-      } else {
-        setSelectedTeam(res.team);
-        setTeamNotice({
-          type: "success",
-          text: `Selamat bertugas, ${res.team}. Semoga murah rezeki!`,
-        });
-      }
+      const resolvedMember: StampTeamMember =
+        res.team === "Pengurusan" ? member : res.team;
+      setSelectedTeam(resolvedMember);
+      setTeamNotice({
+        type: "success",
+        text: `Selamat bertugas, ${resolvedMember}. Semoga murah rezeki!`,
+      });
     } catch (err: any) {
       const msg = err?.message || "Sesi pengesahan PIN tamat. Sila masukkan PIN semula.";
       const shouldResetPin =
@@ -351,7 +426,6 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     setTeamAuthToken("");
     setVerifiedPinToken("");
     setRoleSelectLoading(null);
-    setActiveAccessRole("Nazihah");
     setTeamNotice(null);
     setPostActionShare(null);
     setCopiedShareField(null);
@@ -493,8 +567,8 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       if (lastCheckedPhone === normalized) {
         setCustomerRecord(record);
       }
-      if (record.found && teamAuthToken) {
-        void refreshTeamSummary(teamAuthToken);
+      if (record.found && effectiveTeamToken) {
+        void refreshTeamSummary(effectiveTeamToken);
       }
       return record;
     } catch (err: any) {
@@ -519,7 +593,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
   const handleTambahStamp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teamAuthToken) return;
+    if (!effectiveTeamToken) return;
     setTeamNotice(null);
 
     const targetPhone = normalizeMalaysianPhone(formPhone || teamSearchPhone);
@@ -556,7 +630,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
           team: selectedTeam,
           catatan: formCatatan.trim(),
         },
-        teamAuthToken
+        effectiveTeamToken
       );
 
       setTeamNotice({ type: "success", text: res.message });
@@ -590,8 +664,12 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       );
     } catch (err: any) {
       const msg = err?.message || "Gagal menambah setem pelanggan.";
-      if (msg.toLowerCase().includes("sesi") || msg.toLowerCase().includes("pin")) {
-        setTeamAuthToken("");
+      if (err?.status === 401 || err?.status === 403 || err?.code === "STAMP_SESSION_INVALID") {
+        if (isUsingUnifiedSession) {
+          setUnifiedSessionRejected(true);
+        } else {
+          setTeamAuthToken("");
+        }
         setPinAuthError(msg);
       }
       setTeamNotice({ type: "error", text: msg });
@@ -601,7 +679,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   };
 
   const handleTebusGanjaran = async () => {
-    if (!teamAuthToken) return;
+    if (!effectiveTeamToken) return;
     const targetPhone = normalizeMalaysianPhone(
       teamCustomer?.phone || formPhone || teamSearchPhone
     );
@@ -625,7 +703,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
           team: selectedTeam,
           catatan: tebusCatatan.trim() || `Penebusan ganjaran oleh ${selectedTeam}`,
         },
-        teamAuthToken
+        effectiveTeamToken
       );
 
       setConfirmingTebus(false);
@@ -657,8 +735,12 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       );
     } catch (err: any) {
       const msg = err?.message || "Gagal memproses penebusan ganjaran.";
-      if (msg.toLowerCase().includes("sesi") || msg.toLowerCase().includes("pin")) {
-        setTeamAuthToken("");
+      if (err?.status === 401 || err?.status === 403 || err?.code === "STAMP_SESSION_INVALID") {
+        if (isUsingUnifiedSession) {
+          setUnifiedSessionRejected(true);
+        } else {
+          setTeamAuthToken("");
+        }
         setPinAuthError(msg);
       }
       setTeamNotice({ type: "error", text: msg });
@@ -669,7 +751,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
   const handleLarasStamp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teamAuthToken) return;
+    if (!effectiveTeamToken) return;
 
     const targetPhone = normalizeMalaysianPhone(
       teamCustomer?.phone || formPhone || teamSearchPhone
@@ -704,7 +786,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
           team: selectedTeam,
           catatan: larasCatatan.trim() || "Pelarasan manual oleh team",
         },
-        teamAuthToken
+        effectiveTeamToken
       );
 
       setLarasCatatan("");
@@ -736,8 +818,12 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       );
     } catch (err: any) {
       const msg = err?.message || "Gagal menyimpan pelarasan manual.";
-      if (msg.toLowerCase().includes("sesi") || msg.toLowerCase().includes("pin")) {
-        setTeamAuthToken("");
+      if (err?.status === 401 || err?.status === 403 || err?.code === "STAMP_SESSION_INVALID") {
+        if (isUsingUnifiedSession) {
+          setUnifiedSessionRejected(true);
+        } else {
+          setTeamAuthToken("");
+        }
         setPinAuthError(msg);
       }
       setTeamNotice({ type: "error", text: msg });
@@ -1161,9 +1247,23 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     );
   }
 
+  const showTambahFloatingBar =
+    activeMode === "team" &&
+    Boolean(effectiveTeamToken) &&
+    teamActionTab === "tambah";
+
+  const isExistingFormCustomer = Boolean(
+    teamCustomer?.found &&
+      formPhone.trim() &&
+      normalizeMalaysianPhone(formPhone) === teamCustomer.phone
+  );
+
   return (
     <>
-      <div id="loyalty-view-container" className="max-w-5xl mx-auto space-y-5 pb-10">
+      <div
+        id="loyalty-view-container"
+        className={`max-w-5xl mx-auto space-y-5 ${showTambahFloatingBar ? "pb-40" : "pb-10"}`}
+      >
         {/* Hero Banner (Tema Ocean Breeze FrozenBergerak) */}
         <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white rounded-3xl p-6 sm:p-8 shadow-[0_8px_24px_rgba(11,61,145,0.16)] border border-[#3BA7F2]/30 relative overflow-hidden">
           <div className="absolute -top-12 -right-12 w-56 h-56 bg-[#7FE7D6]/20 rounded-full blur-3xl pointer-events-none" />
@@ -1473,9 +1573,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
         {/* ================================================================ */}
         {activeMode === "team" && (
           <div className="space-y-5">
-            {!teamAuthToken ? (
+            {!effectiveTeamToken ? (
               !verifiedPinToken ? (
-                /* Langkah 1: Sahkan PIN Terlebih Dahulu */
+                /* Langkah 1: Sahkan PIN Terlebih Dahulu (Fallback jika belum log masuk di Jadual) */
                 <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-[#3BA7F2]/25 shadow-[0_6px_20px_rgba(11,61,145,0.08)] space-y-6">
                   <div className="flex items-start gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] border border-[#7FE7D6] text-[#0B3D91] flex items-center justify-center shrink-0">
@@ -1486,7 +1586,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         Akses Panel Team
                       </h2>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Masukkan PIN akses team untuk meneruskan.
+                        Log masuk di halaman Jadual untuk akses automatik, atau masukkan PIN team di bawah.
                       </p>
                     </div>
                   </div>
@@ -1553,7 +1653,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   </form>
                 </div>
               ) : (
-                /* Langkah 2: Pilih Nama Ahli Team / Pengurusan Selepas PIN Disahkan */
+                /* Langkah 2: Pilih Nama Ahli Team Selepas PIN Disahkan */
                 <div className="max-w-lg mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-[#3BA7F2]/30 shadow-[0_6px_20px_rgba(11,61,145,0.08)] space-y-5">
                   <div className="flex items-start gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] border border-[#7FE7D6] text-[#0B3D91] flex items-center justify-center shrink-0">
@@ -1564,35 +1664,33 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         PIN Disahkan
                       </h2>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Pilih nama ahli team atau Pengurusan untuk membuka panel.
+                        Pilih nama ahli team untuk membuka panel.
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-[#0B3D91]">
-                      Pilih Nama Team / Pengurusan:
+                      Pilih Nama Ahli Team:
                     </label>
-                    <div className="max-h-52 overflow-y-auto pr-1">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {STAMP_ACCESS_MEMBERS.map((member) => {
-                          const isSelecting = roleSelectLoading === member;
-                          return (
-                            <button
-                              key={member}
-                              type="button"
-                              disabled={roleSelectLoading !== null}
-                              onClick={() => void handleSelectAccessRole(member)}
-                              className="min-h-[46px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-[#E8F6FF]/60 text-[#0B3D91] border-[#3BA7F2]/25 hover:bg-[#0B3D91] hover:text-white hover:border-[#0B3D91] transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.98]"
-                            >
-                              {isSelecting ? (
-                                <RefreshCw className="w-4 h-4 animate-spin" />
-                              ) : null}
-                              <span>{member}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {STAMP_TEAM_MEMBERS.map((member) => {
+                        const isSelecting = roleSelectLoading === member;
+                        return (
+                          <button
+                            key={member}
+                            type="button"
+                            disabled={roleSelectLoading !== null}
+                            onClick={() => void handleSelectAccessRole(member)}
+                            className="min-h-[46px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border bg-[#E8F6FF]/60 text-[#0B3D91] border-[#3BA7F2]/25 hover:bg-[#0B3D91] hover:text-white hover:border-[#0B3D91] transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.98]"
+                          >
+                            {isSelecting ? (
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                            ) : null}
+                            <span>{member}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1617,166 +1715,69 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   </button>
                 </div>
               )
-            ) : activeAccessRole === "Pengurusan" ? (
-              /* Mod Pantauan Pengurusan (Bacaan Sahaja / View-Only) */
-              <div className="space-y-5">
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blue-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-extrabold text-lg flex items-center justify-center shrink-0">
-                      <Users className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-blue-700">
-                        Akses Pengurusan (Bacaan Sahaja)
-                      </div>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                        Ringkasan Pelanggan &amp; Setem
-                      </h2>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleLockTeamPanel}
-                    className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 hover:border-red-300 hover:bg-red-50 text-slate-700 hover:text-red-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Kunci Panel</span>
-                  </button>
-                </div>
-
-                <div
-                  id="management-customer-summary-section"
-                  className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="px-4 py-2.5 rounded-2xl bg-blue-50/80 border border-blue-100 flex items-center justify-between sm:justify-start gap-3 shrink-0">
-                      <span className="text-xs font-bold text-blue-800">
-                        Jumlah Pelanggan:
-                      </span>
-                      <span className="text-base font-extrabold text-blue-950 tabular-nums">
-                        {summaryCustomers.length}
-                      </span>
-                    </div>
-
-                    <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="management-summary-search-input"
-                        type="text"
-                        value={summaryQuery}
-                        onChange={(e) => setSummaryQuery(e.target.value)}
-                        placeholder="Cari nama atau no. telefon..."
-                        className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-xs sm:text-sm font-medium text-slate-900 outline-none"
-                      />
-                      {summaryQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSummaryQuery("")}
-                          aria-label="Kosongkan carian ringkasan"
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {summaryLoading && summaryCustomers.length === 0 ? (
-                    <div className="py-8 text-center text-xs sm:text-sm text-slate-500 flex items-center justify-center gap-2">
-                      <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-                      <span>Memuatkan ringkasan pelanggan...</span>
-                    </div>
-                  ) : summaryError ? (
-                    <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
-                      {summaryError}
-                    </div>
-                  ) : summaryCustomers.length === 0 ? (
-                    <div className="py-6 px-4 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-600">
-                      {summaryGasUnsupported
-                        ? "Skrip Google Sheets setem semasa belum menyediakan senarai penuh pelanggan (tindakan 'senarai' belum disokong pada skrip Google Apps Script)."
-                        : "Tiada rekod pelanggan berdaftar ditemui buat masa ini."}
-                    </div>
-                  ) : filteredSummaryCustomers.length === 0 ? (
-                    <div className="py-6 px-4 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-600">
-                      Tiada pelanggan sepadan dengan &ldquo;{summaryQuery}&rdquo;.
-                    </div>
-                  ) : (
-                    <div className="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-96 overflow-y-auto bg-white">
-                      {filteredSummaryCustomers.map((item) => (
-                        <div
-                          key={item.phone}
-                          className="px-4 py-3 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                              {item.nama}
-                            </div>
-                            <div className="text-[11px] font-mono text-slate-500 tabular-nums mt-0.5">
-                              +{item.phone}
-                            </div>
-                          </div>
-                          <div className="px-3 py-1 rounded-xl bg-blue-50 border border-blue-100 text-blue-900 text-xs sm:text-sm font-extrabold tabular-nums shrink-0">
-                            {item.baki} / {item.sasaran}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
             ) : (
               /* Unlocked Team Management Workspace */
               <div className="space-y-5">
-                {/* Active Team Greeting & Member Switcher */}
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-[#0B3D91] text-[#7FE7D6] font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
+                {/* Active Team Greeting & Compact Member Dropdown */}
+                <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[#0B3D91] text-[#7FE7D6] font-extrabold text-base flex items-center justify-center shrink-0 shadow-xs">
                       {selectedTeam.charAt(0)}
                     </div>
-                    <div>
-                      <div className="text-xs font-bold text-[#3BA7F2] flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5" />
-                        <span>Ahli Team Aktif: {selectedTeam}</span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#3BA7F2] flex items-center gap-1.5 flex-wrap">
+                        <Users className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ahli Bertugas: {selectedTeam}</span>
+                        {isUsingUnifiedSession && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] text-[10px] font-bold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#7FE7D6]" />
+                            Sesi Jadual
+                          </span>
+                        )}
                       </div>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-[#0B3D91]">
+                      <h2 className="text-base sm:text-lg font-extrabold text-[#0B3D91] truncate">
                         Semoga murah rezeki, {selectedTeam}!
                       </h2>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 bg-[#E8F6FF] border border-[#3BA7F2]/20 p-1 rounded-xl">
-                      {STAMP_TEAM_MEMBERS.map((member) => (
-                        <button
-                          key={member}
-                          type="button"
-                          onClick={() => {
-                            setSelectedTeam(member);
-                            setTeamNotice({
-                              type: "success",
-                              text: `Ahli bertugas ditukar kepada ${member}. Semoga murah rezeki!`,
-                            });
-                          }}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
-                            selectedTeam === member
-                              ? "bg-[#0B3D91] text-white shadow-2xs ring-1 ring-[#7FE7D6]/70"
-                              : "text-[#0B3D91] hover:bg-white"
-                          }`}
-                        >
-                          {member}
-                        </button>
-                      ))}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="relative flex-1 sm:flex-none">
+                      <label htmlFor="team-member-select" className="sr-only">
+                        Tukar nama ahli team
+                      </label>
+                      <select
+                        id="team-member-select"
+                        value={selectedTeam}
+                        onChange={(e) => {
+                          const member = e.target.value as StampTeamMember;
+                          setSelectedTeam(member);
+                          setTeamNotice({
+                            type: "success",
+                            text: `Ahli bertugas ditukar kepada ${member}. Semoga murah rezeki!`,
+                          });
+                        }}
+                        className="w-full sm:w-auto min-h-[40px] pl-3 pr-8 py-1.5 rounded-xl border border-[#3BA7F2]/30 bg-[#E8F6FF]/60 hover:bg-[#E8F6FF] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-xs font-extrabold text-[#0B3D91] outline-none appearance-none cursor-pointer transition-all"
+                      >
+                        {STAMP_TEAM_MEMBERS.map((member) => (
+                          <option key={member} value={member}>
+                            {member}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#0B3D91] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleLockTeamPanel}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#3BA7F2]/30 hover:border-red-300 hover:bg-red-50 text-[#0B3D91] hover:text-red-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98]"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Kunci Panel</span>
-                    </button>
+                    {!isUsingUnifiedSession && (
+                      <button
+                        type="button"
+                        onClick={handleLockTeamPanel}
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#3BA7F2]/30 hover:border-red-300 hover:bg-red-50 text-[#0B3D91] hover:text-red-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.98] shrink-0"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Kunci Panel</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -2010,9 +2011,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 </div>
 
                 {/* Tab Pilihan Tindakan Pelanggan (1 Bahagian Aktif Sahaja) */}
-                <div className="bg-white rounded-3xl p-2 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)]">
+                <div className="bg-white rounded-2xl p-1.5 border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)]">
                   <div
-                    className="grid grid-cols-3 gap-1.5"
+                    className="grid grid-cols-3 gap-1"
                     role="tablist"
                     aria-label="Pilihan Tindakan Setem Pelanggan"
                   >
@@ -2025,14 +2026,14 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("tambah");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                      className={`min-h-[44px] px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-[0.98] text-center ${
                         teamActionTab === "tambah"
                           ? "bg-[#0B3D91] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
                           : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
-                      <Plus className="w-4 h-4 shrink-0" />
-                      <span className="truncate">Tambah Setem</span>
+                      <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="whitespace-nowrap">Tambah Setem</span>
                     </button>
 
                     <button
@@ -2044,14 +2045,14 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("tebus");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                      className={`min-h-[44px] px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-[0.98] text-center ${
                         teamActionTab === "tebus"
                           ? "bg-[#3BA7F2] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
                           : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
-                      <Gift className="w-4 h-4 shrink-0" />
-                      <span className="truncate">Tebus Ganjaran</span>
+                      <Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="whitespace-nowrap">Tebus Ganjaran</span>
                     </button>
 
                     <button
@@ -2063,14 +2064,14 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         setTeamActionTab("laras");
                         setConfirmingTebus(false);
                       }}
-                      className={`min-h-[48px] px-2.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                      className={`min-h-[44px] px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-[0.98] text-center ${
                         teamActionTab === "laras"
                           ? "bg-[#0B3D91] text-white shadow-xs ring-2 ring-[#7FE7D6]/60"
                           : "text-[#0B3D91] hover:bg-[#E8F6FF]"
                       }`}
                     >
-                      <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                      <span className="truncate">Pelarasan Manual</span>
+                      <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="whitespace-nowrap">Pelarasan</span>
                     </button>
                   </div>
                 </div>
@@ -2078,169 +2079,231 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 {/* Bahagian Tindakan Aktif */}
                 {teamActionTab === "tambah" && (
                   <form
+                    id="team-tambah-stamp-form"
                     onSubmit={handleTambahStamp}
-                    className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4"
+                    className="bg-white rounded-3xl p-4 sm:p-6 border border-[#3BA7F2]/25 shadow-[0_6px_22px_rgba(11,61,145,0.06)] space-y-4"
                   >
-                    <div className="border-b border-slate-100 pb-3">
-                      <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                        <Plus className="w-4 h-4 text-blue-600" />
-                        <span>Tambah Setem / Daftar Baharu</span>
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Pelanggan baharu didaftarkan automatik.
-                      </p>
+                    <div className="border-b border-[#E8F6FF] pb-3 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-extrabold text-[#0B3D91] flex items-center gap-2 tracking-tight">
+                          <span className="w-7 h-7 rounded-lg bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] flex items-center justify-center shrink-0">
+                            <Plus className="w-4 h-4" />
+                          </span>
+                          <span>Tambah Setem / Daftar Baharu</span>
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Pelanggan baharu didaftarkan automatik dalam 3 langkah ringkas.
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] text-[10px] font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#7FE7D6]" />
+                        {selectedTeam}
+                      </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="team-form-phone"
-                          className="block text-xs font-bold text-slate-700"
-                        >
-                          Nombor Telefon *
-                        </label>
-                        <input
-                          id="team-form-phone"
-                          type="tel"
-                          inputMode="tel"
-                          required
-                          value={formPhone}
-                          onChange={(e) => setFormPhone(e.target.value)}
-                          placeholder="60123456789"
-                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm font-semibold text-slate-900 outline-none tabular-nums"
-                        />
+                    {/* Langkah 1 — Info Pelanggan */}
+                    <section className="rounded-2xl bg-[#E8F6FF]/40 border border-[#3BA7F2]/25 p-3.5 sm:p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-6 h-6 rounded-full bg-[#0B3D91] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                            1
+                          </span>
+                          <div className="min-w-0">
+                            <h4 className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
+                              Langkah 1 — Info Pelanggan
+                            </h4>
+                            <p className="text-[11px] text-slate-500">
+                              Auto-isi nama &amp; kawasan jika pelanggan sudah wujud.
+                            </p>
+                          </div>
+                        </div>
+                        {isExistingFormCustomer && (
+                          <span className="px-2 py-0.5 rounded-full bg-white border border-[#3BA7F2]/30 text-[#0B3D91] text-[10px] font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#7FE7D6]" />
+                            Sedia Ada
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="team-form-phone"
+                            className="block text-xs font-bold text-[#0B3D91]"
+                          >
+                            Nombor Telefon *
+                          </label>
+                          <input
+                            id="team-form-phone"
+                            type="tel"
+                            inputMode="tel"
+                            required
+                            value={formPhone}
+                            onChange={(e) => setFormPhone(e.target.value)}
+                            placeholder="60123456789"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none tabular-nums transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="team-form-nama"
+                            className="block text-xs font-bold text-[#0B3D91]"
+                          >
+                            Nama Pelanggan *
+                          </label>
+                          <input
+                            id="team-form-nama"
+                            type="text"
+                            required
+                            value={formNama}
+                            onChange={(e) => setFormNama(e.target.value)}
+                            placeholder="Contoh: Puan Aisyah"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none transition-all"
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-1.5">
                         <label
-                          htmlFor="team-form-nama"
-                          className="block text-xs font-bold text-slate-700"
+                          htmlFor="team-form-kawasan"
+                          className="block text-xs font-bold text-[#0B3D91]"
                         >
-                          Nama Pelanggan *
+                          Kawasan / Route
                         </label>
-                        <input
-                          id="team-form-nama"
-                          type="text"
-                          required
-                          value={formNama}
-                          onChange={(e) => setFormNama(e.target.value)}
-                          placeholder="Contoh: Puan Aisyah"
-                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm font-semibold text-slate-900 outline-none"
-                        />
+                        <select
+                          id="team-form-kawasan"
+                          value={formAreaSelect}
+                          onChange={(e) => setFormAreaSelect(e.target.value)}
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-slate-900 outline-none transition-all"
+                        >
+                          <option value="">-- Pilih kawasan penghantaran --</option>
+                          {COVERAGE_AREA_FULL_NAMES.map((areaName) => (
+                            <option key={areaName} value={areaName}>
+                              {areaName}
+                            </option>
+                          ))}
+                          <option value={CUSTOM_AREA_VALUE}>Lain-lain (Taip kawasan sendiri)</option>
+                        </select>
+
+                        {formAreaSelect === CUSTOM_AREA_VALUE && (
+                          <input
+                            type="text"
+                            value={formCustomArea}
+                            onChange={(e) => setFormCustomArea(e.target.value)}
+                            placeholder="Taip nama kawasan / taman..."
+                            className="w-full min-h-[44px] mt-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none transition-all"
+                          />
+                        )}
                       </div>
-                    </div>
+                    </section>
 
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="team-form-kawasan"
-                        className="block text-xs font-bold text-slate-700"
-                      >
-                        Kawasan / Route
-                      </label>
-                      <select
-                        id="team-form-kawasan"
-                        value={formAreaSelect}
-                        onChange={(e) => setFormAreaSelect(e.target.value)}
-                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm font-semibold text-slate-900 outline-none"
-                      >
-                        <option value="">-- Pilih kawasan penghantaran --</option>
-                        {COVERAGE_AREA_FULL_NAMES.map((areaName) => (
-                          <option key={areaName} value={areaName}>
-                            {areaName}
-                          </option>
-                        ))}
-                        <option value={CUSTOM_AREA_VALUE}>Lain-lain (Taip kawasan sendiri)</option>
-                      </select>
+                    {/* Langkah 2 — Jumlah Setem */}
+                    <section className="rounded-2xl bg-[#E8F6FF]/40 border border-[#3BA7F2]/25 p-3.5 sm:p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-[#0B3D91] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                          2
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
+                            Langkah 2 — Jumlah Setem
+                          </h4>
+                          <p className="text-[11px] text-slate-500">
+                            Guna kawalan stepper atau pilih nilai pantas.
+                          </p>
+                        </div>
+                      </div>
 
-                      {formAreaSelect === CUSTOM_AREA_VALUE && (
-                        <input
-                          type="text"
-                          value={formCustomArea}
-                          onChange={(e) => setFormCustomArea(e.target.value)}
-                          placeholder="Taip nama kawasan / taman..."
-                          className="w-full min-h-[44px] mt-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm font-semibold text-slate-900 outline-none"
-                        />
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700">
-                        Jumlah Setem untuk Ditambah
-                      </label>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="inline-flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex items-center border border-[#3BA7F2]/35 rounded-xl overflow-hidden bg-white shadow-2xs">
                           <button
                             type="button"
                             onClick={() => setFormJumlah((n) => Math.max(1, n - 1))}
                             aria-label="Kurangkan jumlah setem"
-                            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#0B3D91] hover:bg-[#E8F6FF] active:scale-[0.98] transition-all cursor-pointer"
                           >
                             <Minus className="w-4 h-4" />
                           </button>
-                          <span className="min-w-[44px] text-center font-extrabold text-sm text-slate-900 tabular-nums">
+                          <span className="min-w-[48px] px-2 text-center font-extrabold text-base text-[#0B3D91] tabular-nums border-x border-[#E8F6FF]">
                             {formJumlah}
                           </span>
                           <button
                             type="button"
                             onClick={() => setFormJumlah((n) => Math.min(50, n + 1))}
                             aria-label="Tambah jumlah setem"
-                            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#0B3D91] hover:bg-[#E8F6FF] active:scale-[0.98] transition-all cursor-pointer"
                           >
                             <Plus className="w-4 h-4" />
                           </button>
                         </div>
 
-                        {[1, 2, 3, 5].map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setFormJumlah(preset)}
-                            className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer tabular-nums ${
-                              formJumlah === preset
-                                ? "bg-blue-600 text-white border-blue-600"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300"
-                            }`}
-                          >
-                            +{preset}
-                          </button>
-                        ))}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {[1, 2, 3, 5].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setFormJumlah(preset)}
+                              className={`min-h-[44px] min-w-[52px] px-3.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer tabular-nums active:scale-[0.98] ${
+                                formJumlah === preset
+                                  ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-xs ring-2 ring-[#7FE7D6]/60"
+                                  : "bg-white text-[#0B3D91] border-slate-200 hover:border-[#3BA7F2]/60 hover:bg-[#E8F6FF]"
+                              }`}
+                            >
+                              +{preset}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    </section>
 
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="team-form-catatan"
-                        className="block text-xs font-bold text-slate-700"
-                      >
-                        Catatan (Pilihan)
-                      </label>
-                      <input
-                        id="team-form-catatan"
-                        type="text"
-                        value={formCatatan}
-                        onChange={(e) => setFormCatatan(e.target.value)}
-                        placeholder="Contoh: Pesanan COD / Belian produk sejuk beku"
-                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 text-sm text-slate-900 outline-none"
-                      />
-                    </div>
+                    {/* Langkah 3 — Catatan & Pengesahan */}
+                    <section className="rounded-2xl bg-[#E8F6FF]/40 border border-[#3BA7F2]/25 p-3.5 sm:p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-[#0B3D91] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                          3
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="text-xs sm:text-sm font-extrabold text-[#0B3D91] leading-tight">
+                            Langkah 3 — Catatan &amp; Pengesahan
+                          </h4>
+                          <p className="text-[11px] text-slate-500">
+                            Tambah nota pilihan sebelum simpan setem.
+                          </p>
+                        </div>
+                      </div>
 
-                    <button
-                      type="submit"
-                      disabled={teamActionLoading !== null}
-                      className="w-full min-h-[48px] py-3 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-60"
-                    >
-                      {teamActionLoading === "tambah" ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                          <span>Sedang Menambah Setem...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-4 h-4" />
-                          <span>Tambah {formJumlah} Setem Sekarang</span>
-                        </>
-                      )}
-                    </button>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="team-form-catatan"
+                          className="block text-xs font-bold text-[#0B3D91]"
+                        >
+                          Catatan (Pilihan)
+                        </label>
+                        <input
+                          id="team-form-catatan"
+                          type="text"
+                          value={formCatatan}
+                          onChange={(e) => setFormCatatan(e.target.value)}
+                          placeholder="Contoh: Pesanan COD / Belian produk sejuk beku"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="rounded-xl bg-white border border-[#3BA7F2]/30 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#7FE7D6] shrink-0" />
+                          <span className="text-xs text-slate-600 truncate">
+                            Team:{" "}
+                            <span className="font-extrabold text-[#0B3D91]">
+                              {selectedTeam}
+                            </span>
+                          </span>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] text-xs font-extrabold whitespace-nowrap tabular-nums shrink-0">
+                          +{formJumlah} Setem
+                        </span>
+                      </div>
+                    </section>
                   </form>
                 )}
 
@@ -2591,6 +2654,53 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
           </div>
         )}
       </div>
+      {typeof document !== "undefined" && showTambahFloatingBar
+        ? createPortal(
+            <div
+              id="team-tambah-floating-bar"
+              className="fixed left-0 right-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-30 px-3 pointer-events-none"
+            >
+              <div className="max-w-lg mx-auto bg-white/95 backdrop-blur-md border border-[#3BA7F2]/35 rounded-2xl shadow-[0_10px_28px_rgba(11,61,145,0.16)] px-3.5 py-2.5 flex items-center justify-between gap-3 pointer-events-auto">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#7FE7D6] shrink-0" />
+                    <span className="text-xs font-extrabold text-[#0B3D91] whitespace-nowrap tabular-nums">
+                      +{formJumlah} Setem
+                    </span>
+                    <span className="text-[11px] text-slate-400">•</span>
+                    <span className="text-[11px] font-semibold text-slate-600 truncate">
+                      {selectedTeam}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {formNama.trim() || "Pelanggan baharu / sedia ada"}
+                  </p>
+                </div>
+
+                <button
+                  id="team-floating-submit-stamp-btn"
+                  type="submit"
+                  form="team-tambah-stamp-form"
+                  disabled={teamActionLoading !== null}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0B3D91] hover:bg-[#0B3D91]/90 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(11,61,145,0.22)] transition-all cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-60"
+                >
+                  {teamActionLoading === "tambah" ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-[#7FE7D6] shrink-0" />
+                      <span>Simpan Setem</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
       {typeof document !== "undefined" && teamWaModal ? createPortal(teamWaModal, document.body) : null}
     </>
   );

@@ -5395,31 +5395,54 @@ function verifyStampTeamToken(token: string): { valid: boolean; team?: StampAcce
   }
 }
 
+function resolveStampTeamFromUser(user: { name?: string; email?: string; role?: string }): StampAccessMember {
+  const combined = `${String(user.name || "").toLowerCase()} ${String(user.email || "").toLowerCase()}`;
+  if (combined.includes("nazihah") || combined.includes("izyan") || combined.includes("anaghurabak")) {
+    return "Nazihah";
+  }
+  if (combined.includes("ahda")) return "Ahda";
+  if (combined.includes("husna") || combined.includes("ummuanas")) return "Husna";
+  if (combined.includes("alia")) return "Alia";
+  return "Nazihah";
+}
+
 function requireStampTeamAuth(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
 
   if (!token) {
     res.status(401).json({
+      ok: false,
       success: false,
-      error: "Akses disekat: Sila masukkan PIN Team terlebih dahulu untuk menguruskan stamp.",
+      error: "Akses disekat: Sila log masuk di Jadual atau masukkan PIN Team terlebih dahulu.",
       code: "STAMP_AUTH_REQUIRED",
     });
     return;
   }
 
+  // 1. Accept dedicated stamp_team PIN token
   const verified = verifyStampTeamToken(token);
-  if (!verified.valid || !verified.team) {
-    res.status(403).json({
-      success: false,
-      error: "Sesi Panel Team telah tamat atau tidak sah. Sila masukkan PIN Team semula.",
-      code: "STAMP_SESSION_INVALID",
-    });
+  if (verified.valid && verified.team) {
+    (req as any).stampTeam = verified.team;
+    next();
     return;
   }
 
-  (req as any).stampTeam = verified.team;
-  next();
+  // 2. Accept unified Jadual login session token (fb_auth_token / HMAC or Firebase ID token)
+  const unified = verifySessionToken(token);
+  if (unified.valid && unified.user && (unified.user.role === "admin" || unified.user.role === "team")) {
+    (req as any).stampTeam = resolveStampTeamFromUser(unified.user);
+    (req as any).authUser = unified.user;
+    next();
+    return;
+  }
+
+  res.status(403).json({
+    ok: false,
+    success: false,
+    error: "Sesi Panel Team telah tamat atau tidak sah. Sila log masuk semula di Jadual atau masukkan PIN Team.",
+    code: "STAMP_SESSION_INVALID",
+  });
 }
 
 async function callStampGas(
