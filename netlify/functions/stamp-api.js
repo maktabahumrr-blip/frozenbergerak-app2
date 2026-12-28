@@ -1,0 +1,632 @@
+import crypto from "crypto";
+
+const DEFAULT_STAMP_GAS_URL =
+  "https://script.google.com/macros/s/AKfycbzqZivnRY9YyM3d1I34eugzqpluKfAPfyB2VoVv7YEd2z-qHaYmYNMWhYqcK008ckwqOA/exec";
+
+const STAMP_TEAM_MEMBERS = ["Nazihah", "Ahda", "Husna", "Alia"];
+const STAMP_ACCESS_MEMBERS = [...STAMP_TEAM_MEMBERS, "Pengurusan"];
+
+function isAppsScriptExecUrl(rawUrl) {
+  const value = String(rawUrl || "").trim();
+  if (!value) return false;
+  return /^https:\/\/script\.google(?:usercontent)?\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(value);
+}
+
+function getStampGasEndpoint() {
+  const fromStampGas = String(process.env.STAMP_GAS_URL || "").trim();
+  if (fromStampGas) return fromStampGas;
+
+  const fromViteStampGas = String(process.env.VITE_STAMP_GAS_URL || "").trim();
+  if (fromViteStampGas) return fromViteStampGas;
+
+  // Support deployments that placed the Apps Script /exec URL in VITE_API_BASE_URL
+  const fromApiBase = String(process.env.VITE_API_BASE_URL || "").trim();
+  if (isAppsScriptExecUrl(fromApiBase)) return fromApiBase;
+
+  return DEFAULT_STAMP_GAS_URL;
+}
+
+function getStampTeamPin() {
+  return String(process.env.STAMP_TEAM_PIN || "").trim() || "929394";
+}
+
+function getAuthSecret() {
+  const explicit = String(process.env.AUTH_SECRET || process.env.STAMP_AUTH_SECRET || "").trim();
+  if (explicit) return explicit;
+  // Deterministic fallback across stateless serverless cold starts when AUTH_SECRET is not set
+  return crypto
+    .createHash("sha256")
+    .update(`frozenbergerak-stamp:${getStampTeamPin()}:${getStampGasEndpoint()}`)
+    .digest("hex");
+}
+
+function getCorsHeaders(event) {
+  const origin = event?.headers?.origin || event?.headers?.Origin || "";
+  const configuredOrigin = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.APP_URL || "";
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+    Vary: "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+  };
+
+  if (
+    origin &&
+    (!configuredOrigin ||
+      origin === configuredOrigin ||
+      origin.endsWith(".netlify.app") ||
+      origin.endsWith(".netlify.live"))
+  ) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(statusCode, payload, headers) {
+  return {
+    statusCode,
+    headers,
+    body: JSON.stringify(payload),
+  };
+}
+
+function normalizeStampTeamMember(rawTeam) {
+  const cleaned = String(rawTeam || "").trim().toLowerCase();
+  return STAMP_TEAM_MEMBERS.find((member) => member.toLowerCase() === cleaned) || null;
+}
+
+function normalizeStampAccessMember(rawTeam) {
+  const cleaned = String(rawTeam || "").trim().toLowerCase();
+  return STAMP_ACCESS_MEMBERS.find((member) => member.toLowerCase() === cleaned) || null;
+}
+
+function normalizeMalaysianPhone(rawPhone) {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  let normalized = digits;
+  if (normalized.startsWith("0")) {
+    normalized = `6${normalized}`;
+  } else if (normalized.startsWith("1")) {
+    normalized = `60${normalized}`;
+  }
+  return /^60\d{8,11}$/.test(normalized) ? normalized : "";
+}
+
+function verifyPinSecret(submittedPin) {
+  const submittedDigest = crypto.createHash("sha256").update(String(submittedPin || "")).digest();
+  const expectedDigest = crypto.createHash("sha256").update(getStampTeamPin()).digest();
+  return crypto.timingSafeEqual(submittedDigest, expectedDigest);
+}
+
+function signToken(payloadObj) {
+  const secret = getAuthSecret();
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payloadObj)).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", secret)
+    .update(`${header}.${body}`)
+    .digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+function verifyToken(token, expectedScope) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, body, signature] = parts;
+  const expectedSignature = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`${header}.${body}`)
+    .digest("base64url");
+
+  try {
+    const sigBuf = Buffer.from(signature, "utf-8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf-8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return null;
+    }
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf-8"));
+    if (payload.scope !== expectedScope) return null;
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function extractBearerToken(event) {
+  const authHeader = event?.headers?.authorization || event?.headers?.Authorization || "";
+  if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return "";
+}
+
+function parseBodySafe(event) {
+  if (!event?.body) return { ok: true, data: {} };
+  try {
+    const raw = event.isBase64Encoded
+      ? Buffer.from(event.body, "base64").toString("utf-8")
+      : String(event.body);
+    if (!raw.trim()) return { ok: true, data: {} };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { ok: false, data: null };
+    return { ok: true, data: parsed };
+  } catch {
+    return { ok: false, data: null };
+  }
+}
+
+function extractRoute(event) {
+  const fromQuery = String(event?.queryStringParameters?.route || "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+  if (fromQuery) return fromQuery;
+
+  const rawPath = String(event?.path || "").trim();
+  const match = rawPath.match(/(?:stamp-api|api\/stamp)\/([^/?#]+)/i);
+  if (match && match[1]) {
+    return match[1].toLowerCase();
+  }
+  return "";
+}
+
+async function callStampGas(action, params) {
+  const endpoint = getStampGasEndpoint();
+  try {
+    let response;
+    if (action === "semak" || action === "senarai") {
+      const url = new URL(endpoint);
+      url.searchParams.set("action", action);
+      Object.entries(params || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+          url.searchParams.set(k, String(v));
+        }
+      });
+      response = await fetch(url.toString(), {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(12000),
+      });
+    } else {
+      // text/plain avoids CORS preflight issues and matches Google Apps Script doPost handling
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...params }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(15000),
+      });
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    const rawText = await response.text();
+    let parsed = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+
+    if (!parsed || typeof parsed !== "object") {
+      console.warn("[Netlify Stamp] Non-JSON response from Apps Script", {
+        action,
+        status: response.status,
+        redirected: response.redirected,
+        contentType,
+        snippet: rawText.slice(0, 120),
+      });
+      return {
+        ok: false,
+        statusCode: 502,
+        data: {
+          ok: false,
+          status: "error",
+          success: false,
+          message:
+            "Pelayan Google Apps Script tidak memulangkan respons JSON yang sah. Pastikan deployment diset kepada Anyone dan cuba sebentar lagi.",
+        },
+      };
+    }
+
+    return {
+      ok: response.ok,
+      statusCode: response.ok ? 200 : response.status,
+      data: parsed,
+    };
+  } catch (err) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    console.warn("[Netlify Stamp] Apps Script fetch error", {
+      action,
+      reason: isTimeout ? "timeout" : err?.message || "network_error",
+    });
+    return {
+      ok: false,
+      statusCode: 504,
+      data: {
+        ok: false,
+        status: "error",
+        success: false,
+        message: isTimeout
+          ? "Sambungan ke pelayan setem mengambil masa terlalu lama. Sila cuba lagi."
+          : "Gagal menghubungi pelayan setem FrozenBergerak. Sila cuba sebentar lagi.",
+      },
+    };
+  }
+}
+
+function toStampInt(val, fallback = 0) {
+  if (typeof val === "number" && Number.isFinite(val)) return Math.trunc(val);
+  if (typeof val === "string") {
+    const cleaned = val.replace(/[^\d-]/g, "");
+    const parsed = Number.parseInt(cleaned, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function parseCustomerList(rawGasData) {
+  if (!rawGasData || typeof rawGasData !== "object") return null;
+  const candidate = Array.isArray(rawGasData)
+    ? rawGasData
+    : rawGasData.customers ||
+      rawGasData.pelanggan ||
+      rawGasData.senarai ||
+      rawGasData.records ||
+      rawGasData.rows ||
+      (Array.isArray(rawGasData.data) ? rawGasData.data : null);
+  if (!Array.isArray(candidate)) return null;
+
+  const nowIso = new Date().toISOString();
+  const seen = new Map();
+  for (const row of candidate) {
+    if (!row || typeof row !== "object") continue;
+    const phone = normalizeMalaysianPhone(row.phone || row.telefon || row.no_tel || row.noTel || row.hp);
+    if (!phone) continue;
+    seen.set(phone, {
+      phone,
+      nama: String(row.nama || row.name || row.pelanggan || "").trim() || "Pelanggan FrozenBergerak",
+      kawasan: String(row.kawasan || row.area || row.lokasi || "").trim(),
+      baki: Math.max(0, toStampInt(row.baki_stamp ?? row.baki ?? row.stamp_semasa ?? row.stamps, 0)),
+      sasaran: Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? 10, 10)),
+      jumlahTebus: Math.max(0, toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.jumlahTebus, 0)),
+      updatedAt: String(row.updatedAt || row.tarikh || nowIso),
+    });
+  }
+  return Array.from(seen.values());
+}
+
+const pinAttempts = new Map();
+
+export const handler = async (event) => {
+  const headers = getCorsHeaders(event);
+
+  if (event.httpMethod === "OPTIONS") {
+    return { statusCode: 204, headers, body: "" };
+  }
+
+  const route = extractRoute(event);
+
+  try {
+    if (route === "pin-status" && event.httpMethod === "GET") {
+      return jsonResponse(
+        200,
+        { ok: true, success: true, isPinConfigured: true, requiresFirstRunSetup: false },
+        headers
+      );
+    }
+
+    if (route === "pin-setup" && event.httpMethod === "POST") {
+      return jsonResponse(
+        409,
+        {
+          ok: false,
+          success: false,
+          error: "PIN Panel Team sudah ditetapkan. Sila log masuk terus menggunakan PIN team.",
+        },
+        headers
+      );
+    }
+
+    if (route === "verify-pin" && event.httpMethod === "POST") {
+      const parsedBody = parseBodySafe(event);
+      if (!parsedBody.ok) {
+        return jsonResponse(
+          400,
+          { ok: false, success: false, valid: false, code: "INVALID_JSON_REQUEST", error: "Format permintaan tidak sah." },
+          headers
+        );
+      }
+
+      const body = parsedBody.data;
+      const clientIp =
+        String(event?.headers?.["x-nf-client-connection-ip"] || event?.headers?.["x-forwarded-for"] || "unknown")
+          .split(",")[0]
+          .trim() || "unknown";
+      const now = Date.now();
+      const attempt = pinAttempts.get(clientIp);
+      if (attempt && attempt.resetAt > now && attempt.count >= 10) {
+        return jsonResponse(
+          429,
+          {
+            ok: false,
+            success: false,
+            valid: false,
+            code: "RATE_LIMITED",
+            error: "Terlalu banyak percubaan PIN salah. Sila tunggu 10 minit sebelum mencuba semula.",
+          },
+          headers
+        );
+      }
+
+      const rawPinToken = typeof body?.pinToken === "string" ? body.pinToken.trim() : "";
+      const hasTeamField = body?.team !== undefined && body?.team !== null && String(body.team).trim() !== "";
+      const team = hasTeamField ? normalizeStampAccessMember(body?.team) : null;
+
+      if (hasTeamField && !team) {
+        return jsonResponse(
+          400,
+          {
+            ok: false,
+            success: false,
+            valid: false,
+            code: "INVALID_TEAM",
+            error: "Sila pilih ahli team atau Pengurusan (Nazihah, Ahda, Husna, Alia, atau Pengurusan).",
+          },
+          headers
+        );
+      }
+
+      if (rawPinToken) {
+        const verifiedPin = verifyToken(rawPinToken, "stamp_pin_verified");
+        if (!verifiedPin) {
+          return jsonResponse(
+            401,
+            {
+              ok: false,
+              success: false,
+              valid: false,
+              code: "STAMP_SESSION_INVALID",
+              error: "Sesi pengesahan PIN telah tamat. Sila masukkan PIN semula.",
+            },
+            headers
+          );
+        }
+        if (!team) {
+          return jsonResponse(
+            400,
+            { ok: false, success: false, valid: false, code: "TEAM_REQUIRED", error: "Sila pilih ahli team atau Pengurusan." },
+            headers
+          );
+        }
+
+        const token = signToken({
+          scope: "stamp_team",
+          team,
+          exp: Date.now() + 8 * 60 * 60 * 1000,
+        });
+        return jsonResponse(
+          200,
+          {
+            ok: true,
+            success: true,
+            valid: true,
+            token,
+            team,
+            greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
+            message:
+              team === "Pengurusan"
+                ? "Akses Pengurusan berjaya dibuka."
+                : `Selamat bertugas, ${team}. Semoga murah rezeki!`,
+          },
+          headers
+        );
+      }
+
+      const cleanPin = String(body?.pin || "").trim();
+      if (!cleanPin) {
+        return jsonResponse(
+          400,
+          { ok: false, success: false, valid: false, code: "PIN_REQUIRED", error: "Sila masukkan PIN Team." },
+          headers
+        );
+      }
+
+      if (!verifyPinSecret(cleanPin)) {
+        const nextCount = attempt && attempt.resetAt > now ? attempt.count + 1 : 1;
+        pinAttempts.set(clientIp, { count: nextCount, resetAt: now + 10 * 60 * 1000 });
+        return jsonResponse(
+          401,
+          {
+            ok: false,
+            success: false,
+            valid: false,
+            code: "INVALID_PIN",
+            error: "PIN tidak tepat. Sila semak semula PIN Panel Team.",
+          },
+          headers
+        );
+      }
+
+      pinAttempts.delete(clientIp);
+
+      if (!team) {
+        const pinToken = signToken({
+          scope: "stamp_pin_verified",
+          exp: Date.now() + 15 * 60 * 1000,
+        });
+        return jsonResponse(
+          200,
+          { ok: true, success: true, valid: true, pinVerified: true, pinToken },
+          headers
+        );
+      }
+
+      const token = signToken({
+        scope: "stamp_team",
+        team,
+        exp: Date.now() + 8 * 60 * 60 * 1000,
+      });
+      return jsonResponse(
+        200,
+        {
+          ok: true,
+          success: true,
+          valid: true,
+          token,
+          team,
+          greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
+          message:
+            team === "Pengurusan"
+              ? "Akses Pengurusan berjaya dibuka."
+              : `Selamat bertugas, ${team}. Semoga murah rezeki!`,
+        },
+        headers
+      );
+    }
+
+    if (route === "semak" && event.httpMethod === "GET") {
+      const normalizedPhone = normalizeMalaysianPhone(event?.queryStringParameters?.phone);
+      if (!normalizedPhone) {
+        return jsonResponse(
+          400,
+          { ok: false, status: "error", success: false, message: "Nombor telefon tidak sah. Contoh format: 60123456789." },
+          headers
+        );
+      }
+      const result = await callStampGas("semak", { phone: normalizedPhone });
+      return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
+    }
+
+    // Protected routes require valid Bearer team token
+    const bearer = extractBearerToken(event);
+    if (!bearer) {
+      return jsonResponse(
+        401,
+        {
+          ok: false,
+          success: false,
+          code: "STAMP_AUTH_REQUIRED",
+          error: "Akses disekat: Sila masukkan PIN Team terlebih dahulu untuk menguruskan setem.",
+        },
+        headers
+      );
+    }
+    const verifiedSession = verifyToken(bearer, "stamp_team");
+    const sessionTeam = normalizeStampAccessMember(verifiedSession?.team);
+    if (!verifiedSession || !sessionTeam) {
+      return jsonResponse(
+        403,
+        {
+          ok: false,
+          success: false,
+          code: "STAMP_SESSION_INVALID",
+          error: "Sesi Panel Team telah tamat atau tidak sah. Sila masukkan PIN Team semula.",
+        },
+        headers
+      );
+    }
+
+    if (route === "ringkasan" && event.httpMethod === "GET") {
+      const gasResult = await callStampGas("senarai", { phone: "60123456789" });
+      const gasList = gasResult.ok ? parseCustomerList(gasResult.data) : null;
+      return jsonResponse(
+        200,
+        {
+          ok: true,
+          success: true,
+          totalCustomers: gasList ? gasList.length : 0,
+          customers: gasList || [],
+          gasListUnsupported: !gasList,
+        },
+        headers
+      );
+    }
+
+    if ((route === "tambah" || route === "tebus" || route === "laras") && event.httpMethod === "POST") {
+      if (sessionTeam === "Pengurusan") {
+        return jsonResponse(
+          403,
+          { ok: false, status: "error", success: false, message: "Mod Pengurusan adalah untuk pantauan bacaan sahaja." },
+          headers
+        );
+      }
+
+      const parsedBody = parseBodySafe(event);
+      if (!parsedBody.ok) {
+        return jsonResponse(
+          400,
+          { ok: false, status: "error", success: false, message: "Format permintaan tidak sah." },
+          headers
+        );
+      }
+
+      const body = parsedBody.data;
+      const normalizedPhone = normalizeMalaysianPhone(body?.phone);
+      const catatan = String(body?.catatan || "").trim().slice(0, 300);
+      const team = normalizeStampTeamMember(body?.team) || normalizeStampTeamMember(sessionTeam) || "Nazihah";
+
+      if (!normalizedPhone) {
+        return jsonResponse(
+          400,
+          { ok: false, status: "error", success: false, message: "Nombor telefon pelanggan tidak sah." },
+          headers
+        );
+      }
+
+      if (route === "tambah") {
+        const nama = String(body?.nama || "").trim().slice(0, 120);
+        const kawasan = String(body?.kawasan || "").trim().slice(0, 150);
+        const jumlah = Number.parseInt(String(body?.jumlah ?? "1"), 10);
+        if (!nama) {
+          return jsonResponse(400, { ok: false, status: "error", success: false, message: "Sila masukkan nama pelanggan." }, headers);
+        }
+        if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
+          return jsonResponse(
+            400,
+            { ok: false, status: "error", success: false, message: "Jumlah setem mestilah nombor bulat antara 1 hingga 50." },
+            headers
+          );
+        }
+        const result = await callStampGas("tambah", { phone: normalizedPhone, nama, kawasan, jumlah, team, catatan });
+        return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
+      }
+
+      if (route === "tebus") {
+        const result = await callStampGas("tebus", { phone: normalizedPhone, team, catatan });
+        return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
+      }
+
+      const perubahan = Number.parseInt(String(body?.perubahan ?? "0"), 10);
+      if (!Number.isInteger(perubahan) || perubahan === 0 || perubahan < -50 || perubahan > 50) {
+        return jsonResponse(
+          400,
+          { ok: false, status: "error", success: false, message: "Nilai pelarasan mestilah nombor bulat bukan sifar antara -50 hingga +50." },
+          headers
+        );
+      }
+      const result = await callStampGas("laras", { phone: normalizedPhone, perubahan, team, catatan });
+      return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
+    }
+
+    return jsonResponse(
+      404,
+      { ok: false, success: false, code: "API_NOT_FOUND", error: "Endpoint setem tidak ditemui." },
+      headers
+    );
+  } catch (err) {
+    console.error("[Netlify Stamp] Unexpected handler error:", err?.message || err);
+    return jsonResponse(
+      500,
+      {
+        ok: false,
+        success: false,
+        code: "SERVER_ERROR",
+        error: "Pelayan sedang mengalami gangguan sementara. Sila cuba sebentar lagi.",
+      },
+      headers
+    );
+  }
+};

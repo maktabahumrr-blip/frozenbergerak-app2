@@ -259,15 +259,63 @@ export function parseStampApiResponse(raw: any, requestedPhone: string): StampCu
   };
 }
 
-const STAMP_API_BASE_URL = String(
+const RAW_STAMP_API_BASE_URL = String(
   (import.meta as any).env?.VITE_API_BASE_URL || ""
 )
   .trim()
   .replace(/\/+$/, "");
 
-function resolveStampApiUrl(path: string): string {
+function isAppsScriptExecUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  return (
+    /^https:\/\/script\.google(?:usercontent)?\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(rawUrl) ||
+    (rawUrl.toLowerCase().includes("script.google.com") && rawUrl.toLowerCase().includes("/exec"))
+  );
+}
+
+const API_BASE_IS_APPS_SCRIPT = isAppsScriptExecUrl(RAW_STAMP_API_BASE_URL);
+const STAMP_API_BASE_URL = API_BASE_IS_APPS_SCRIPT ? "" : RAW_STAMP_API_BASE_URL;
+
+function isLikelyNetlifyHost(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = String(window.location?.hostname || "").toLowerCase();
+  return host.endsWith(".netlify.app") || host.endsWith(".netlify.live");
+}
+
+function splitApiPath(path: string): { route: string; queryString: string } {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  const [pathname, rawQuery = ""] = clean.split("?");
+  const route = pathname.replace(/^\/api\/stamp\/?/i, "").replace(/^\/+|\/+$/g, "");
+  return { route, queryString: rawQuery };
+}
+
+function buildNetlifyFunctionUrl(path: string): string {
+  const { route, queryString } = splitApiPath(path);
+  const params = new URLSearchParams(queryString);
+  if (route) params.set("route", route);
+  const qs = params.toString();
+  return qs ? `/.netlify/functions/stamp-api?${qs}` : "/.netlify/functions/stamp-api";
+}
+
+function resolveStampApiCandidates(path: string): string[] {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return STAMP_API_BASE_URL ? `${STAMP_API_BASE_URL}${normalizedPath}` : normalizedPath;
+
+  // Dedicated external Express/Cloud Run backend (NOT an Apps Script /exec URL)
+  if (STAMP_API_BASE_URL) {
+    return [`${STAMP_API_BASE_URL}${normalizedPath}`];
+  }
+
+  const expressUrl = normalizedPath;
+  const netlifyUrl = buildNetlifyFunctionUrl(normalizedPath);
+
+  // On Netlify or when VITE_API_BASE_URL was mistakenly set to an Apps Script /exec URL,
+  // hit the same-origin Netlify Function first so we never append /api/stamp/* to /exec.
+  if (API_BASE_IS_APPS_SCRIPT || isLikelyNetlifyHost()) {
+    return [netlifyUrl, expressUrl];
+  }
+
+  // On preview / Cloud Run / Express server, hit Express first and gracefully fall back to Netlify Function.
+  return [expressUrl, netlifyUrl];
 }
 
 export interface StampApiError extends Error {
@@ -305,6 +353,14 @@ function isDevEnvironment(): boolean {
   } catch {
     return false;
   }
+}
+
+let warnedAppsScriptBase = false;
+if (API_BASE_IS_APPS_SCRIPT && isDevEnvironment() && !warnedAppsScriptBase) {
+  warnedAppsScriptBase = true;
+  console.warn(
+    "[stampApi] VITE_API_BASE_URL ialah URL /exec Google Apps Script. Sistem tidak akan menambah /api/stamp/* padanya dan akan menggunakan endpoint pelayan/Netlify Function."
+  );
 }
 
 function logStampApiIssue(
@@ -369,128 +425,168 @@ function extractApiErrorMessage(data: any): string {
   return typeof candidate === "string" ? candidate.trim() : "";
 }
 
-async function fetchStampJson(
-  path: string,
-  init: RequestInit,
-  context: string
-): Promise<{ res: Response; data: any }> {
-  const endpoint = resolveStampApiUrl(path);
-  let res: Response;
-
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 15000): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    res = await fetch(endpoint, {
+    return await fetch(url, {
       ...init,
+      redirect: "follow",
+      signal: controller.signal,
       headers: {
         Accept: "application/json",
         ...(init.headers || {}),
       },
     });
-  } catch (networkErr: any) {
-    const isAbort = networkErr?.name === "AbortError" || networkErr?.name === "TimeoutError";
-    logStampApiIssue(context, {
-      endpoint: path,
-      reason: isAbort ? "timeout" : "network_error",
-    });
-    throw createStampApiError(
-      isAbort
-        ? "Sambungan ke pelayan mengambil masa terlalu lama. Sila cuba lagi."
-        : "Gagal menghubungi pelayan. Sila semak sambungan internet anda dan cuba lagi.",
-      { isConnectionError: true }
-    );
+  } finally {
+    clearTimeout(timeoutId);
   }
+}
 
-  const contentType = res.headers.get("content-type") || "";
-  let rawText = "";
-  try {
-    rawText = await res.text();
-  } catch {
-    logStampApiIssue(context, {
-      endpoint: path,
-      status: res.status,
-      contentType,
-      reason: "body_read_error",
-    });
-    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
-      status: res.status,
-      isConnectionError: true,
-    });
-  }
+async function fetchStampJson(
+  path: string,
+  init: RequestInit,
+  context: string
+): Promise<{ res: Response; data: any }> {
+  const candidates = resolveStampApiCandidates(path);
+  let lastError: StampApiError | null = null;
 
-  if (!rawText.trim()) {
-    logStampApiIssue(context, {
-      endpoint: path,
-      status: res.status,
-      contentType,
-      reason: "empty_body",
-    });
-    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
-      status: res.status,
-      isConnectionError: res.status >= 500 || res.status === 404 || res.status === 405 || res.ok,
-    });
-  }
+  for (let idx = 0; idx < candidates.length; idx++) {
+    const endpoint = candidates[idx];
+    const hasFallback = idx < candidates.length - 1;
+    let res: Response;
 
-  if (looksLikeHtml(rawText, contentType)) {
-    logStampApiIssue(context, {
-      endpoint: path,
-      status: res.status,
-      contentType,
-      reason: "html_response",
-      snippet: rawText.slice(0, 120),
-    });
-    throw createStampApiError(
-      res.status === 429
-        ? getFriendlyStatusMessage(429, context)
-        : context.includes("pin")
-          ? "Perkhidmatan pengesahan Panel Team tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi."
-          : "Perkhidmatan setem tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi.",
-      {
+    try {
+      res = await fetchWithTimeout(endpoint, init, 15000);
+    } catch (networkErr: any) {
+      const isAbort = networkErr?.name === "AbortError" || networkErr?.name === "TimeoutError";
+      logStampApiIssue(context, {
+        endpoint,
+        reason: isAbort ? "timeout" : "network_error",
+      });
+      lastError = createStampApiError(
+        isAbort
+          ? "Sambungan ke pelayan mengambil masa terlalu lama. Sila cuba lagi."
+          : "Gagal menghubungi pelayan. Sila semak sambungan internet anda dan cuba lagi.",
+        { isConnectionError: true }
+      );
+      if (hasFallback) continue;
+      throw lastError;
+    }
+
+    const contentType = res.headers.get("content-type") || "";
+    let rawText = "";
+    try {
+      rawText = await res.text();
+    } catch {
+      logStampApiIssue(context, {
+        endpoint,
+        status: res.status,
+        contentType,
+        reason: "body_read_error",
+      });
+      lastError = createStampApiError(getFriendlyStatusMessage(res.status, context), {
         status: res.status,
         isConnectionError: true,
+      });
+      if (hasFallback) continue;
+      throw lastError;
+    }
+
+    if (!rawText.trim()) {
+      logStampApiIssue(context, {
+        endpoint,
+        status: res.status,
+        contentType,
+        reason: "empty_body",
+      });
+      lastError = createStampApiError(getFriendlyStatusMessage(res.status, context), {
+        status: res.status,
+        isConnectionError: res.status >= 500 || res.status === 404 || res.status === 405 || res.ok,
+      });
+      if (hasFallback && (res.status === 404 || res.status === 405 || res.ok)) continue;
+      throw lastError;
+    }
+
+    if (looksLikeHtml(rawText, contentType)) {
+      logStampApiIssue(context, {
+        endpoint,
+        status: res.status,
+        contentType,
+        reason: "html_response",
+        snippet: rawText.slice(0, 120),
+      });
+      lastError = createStampApiError(
+        res.status === 429
+          ? getFriendlyStatusMessage(429, context)
+          : context.includes("pin")
+            ? "Perkhidmatan pengesahan Panel Team tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi."
+            : "Perkhidmatan setem tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi.",
+        {
+          status: res.status,
+          isConnectionError: true,
+        }
+      );
+      if (hasFallback) continue;
+      throw lastError;
+    }
+
+    let data: any;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      logStampApiIssue(context, {
+        endpoint,
+        status: res.status,
+        contentType,
+        reason: "invalid_json",
+        snippet: rawText.slice(0, 120),
+      });
+      lastError = createStampApiError(getFriendlyStatusMessage(res.status, context), {
+        status: res.status,
+        isConnectionError: true,
+      });
+      if (hasFallback && (res.status === 404 || res.status === 405 || res.ok)) continue;
+      throw lastError;
+    }
+
+    if (!res.ok) {
+      const serverMsg = extractApiErrorMessage(data);
+      logStampApiIssue(context, {
+        endpoint,
+        status: res.status,
+        contentType,
+        reason: "http_error",
+      });
+      if (hasFallback && (res.status === 404 || res.status === 405) && data?.code === "API_NOT_FOUND") {
+        continue;
       }
-    );
+      if (res.status === 429) {
+        throw createStampApiError(serverMsg || getFriendlyStatusMessage(429, context), {
+          status: 429,
+          code: typeof data?.code === "string" ? data.code : "RATE_LIMITED",
+        });
+      }
+      if (res.status === 404 || res.status === 405 || res.status >= 500) {
+        lastError = createStampApiError(serverMsg || getFriendlyStatusMessage(res.status, context), {
+          status: res.status,
+          code: typeof data?.code === "string" ? data.code : undefined,
+          isConnectionError: true,
+        });
+        if (hasFallback && (res.status === 404 || res.status === 405)) continue;
+        throw lastError;
+      }
+    }
+
+    return { res, data };
   }
 
-  let data: any;
-  try {
-    data = JSON.parse(rawText);
-  } catch {
-    logStampApiIssue(context, {
-      endpoint: path,
-      status: res.status,
-      contentType,
-      reason: "invalid_json",
-      snippet: rawText.slice(0, 120),
-    });
-    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
-      status: res.status,
+  throw (
+    lastError ||
+    createStampApiError("Gagal menghubungi pelayan. Sila semak sambungan internet anda dan cuba lagi.", {
       isConnectionError: true,
-    });
-  }
-
-  if (!res.ok) {
-    const serverMsg = extractApiErrorMessage(data);
-    logStampApiIssue(context, {
-      endpoint: path,
-      status: res.status,
-      contentType,
-      reason: "http_error",
-    });
-    if (res.status === 429) {
-      throw createStampApiError(serverMsg || getFriendlyStatusMessage(429, context), {
-        status: 429,
-        code: typeof data?.code === "string" ? data.code : "RATE_LIMITED",
-      });
-    }
-    if (res.status === 404 || res.status === 405 || res.status >= 500) {
-      throw createStampApiError(serverMsg || getFriendlyStatusMessage(res.status, context), {
-        status: res.status,
-        code: typeof data?.code === "string" ? data.code : undefined,
-        isConnectionError: true,
-      });
-    }
-  }
-
-  return { res, data };
+    })
+  );
 }
 
 export async function semakStamp(rawPhone: string): Promise<StampCustomerRecord> {

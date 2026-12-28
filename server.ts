@@ -5129,9 +5129,15 @@ app.get("/api/schedule/apps-script-code", (_req: Request, res: Response) => {
 // ============================================================================
 // MODUL STAMP FROZENBERGERAK (PROXY GOOGLE APPS SCRIPT & PENGESAHAN PIN TEAM)
 // ============================================================================
+const isAppsScriptExecUrl = (rawUrl: string): boolean =>
+  /^https:\/\/script\.google(?:usercontent)?\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(rawUrl.trim());
+
 const STAMP_GAS_ENDPOINT =
   process.env.STAMP_GAS_URL?.trim() ||
   process.env.VITE_STAMP_GAS_URL?.trim() ||
+  (process.env.VITE_API_BASE_URL && isAppsScriptExecUrl(process.env.VITE_API_BASE_URL)
+    ? process.env.VITE_API_BASE_URL.trim()
+    : "") ||
   "https://script.google.com/macros/s/AKfycbzqZivnRY9YyM3d1I34eugzqpluKfAPfyB2VoVv7YEd2z-qHaYmYNMWhYqcK008ckwqOA/exec";
 
 const STAMP_TEAM_MEMBERS = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
@@ -5445,6 +5451,7 @@ async function callStampGas(
       });
     }
 
+    const contentType = response.headers.get("content-type") || "";
     const rawText = await response.text();
     let parsed: any = null;
     try {
@@ -5454,13 +5461,22 @@ async function callStampGas(
     }
 
     if (!parsed || typeof parsed !== "object") {
+      console.warn("[StampGAS] Non-JSON response", {
+        action,
+        status: response.status,
+        redirected: response.redirected,
+        contentType,
+        snippet: rawText.slice(0, 120),
+      });
       return {
         ok: false,
         statusCode: 502,
         data: {
+          ok: false,
           status: "error",
           success: false,
-          message: "Pelayan Google Apps Script tidak memulangkan respons JSON yang sah. Sila cuba sebentar lagi.",
+          message:
+            "Pelayan Google Apps Script tidak memulangkan respons JSON yang sah. Pastikan deployment diset kepada Anyone dan cuba sebentar lagi.",
         },
       };
     }
@@ -5472,10 +5488,15 @@ async function callStampGas(
     };
   } catch (err: any) {
     const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    console.warn("[StampGAS] Fetch error", {
+      action,
+      reason: isTimeout ? "timeout" : err?.message || "network_error",
+    });
     return {
       ok: false,
       statusCode: 504,
       data: {
+        ok: false,
         status: "error",
         success: false,
         message: isTimeout
