@@ -60,6 +60,54 @@ interface LoyaltyViewProps {
 type LoyaltyMode = "customer" | "team";
 
 const CUSTOM_AREA_VALUE = "__custom__";
+const STAMP_SUMMARY_CACHE_KEY = "fb_stamp_customers_cache_v1";
+
+function readCachedStampSummary(): StampCustomerSummaryItem[] {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return [];
+    const raw = localStorage.getItem(STAMP_SUMMARY_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => item && typeof item.phone === "string" && item.phone.trim());
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedStampSummary(items: StampCustomerSummaryItem[]): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    localStorage.setItem(STAMP_SUMMARY_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function mergeStampSummaryLists(
+  primary: StampCustomerSummaryItem[],
+  secondary: StampCustomerSummaryItem[]
+): StampCustomerSummaryItem[] {
+  const map = new Map<string, StampCustomerSummaryItem>();
+  for (const item of [...secondary, ...primary]) {
+    const phone = normalizeMalaysianPhone(item.phone);
+    if (!phone) continue;
+    const prev = map.get(phone);
+    map.set(phone, {
+      ...item,
+      phone,
+      nama: item.nama || prev?.nama || "Pelanggan FrozenBergerak",
+      kawasan: item.kawasan || prev?.kawasan || "",
+      updatedAt: item.updatedAt || prev?.updatedAt || "",
+    });
+  }
+  return Array.from(map.values()).sort((a, b) => {
+    const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+    const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+    if (tb !== ta) return tb - ta;
+    return a.nama.localeCompare(b.nama, "ms");
+  });
+}
 
 interface PostActionShareData {
   phone: string;
@@ -297,13 +345,37 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
   const [postActionShare, setPostActionShare] = useState<PostActionShareData | null>(null);
   const [copiedShareField, setCopiedShareField] = useState<"text" | "link" | null>(null);
 
-  // Read-only management summary inside unlocked Team Panel
-  const [summaryCustomers, setSummaryCustomers] = useState<StampCustomerSummaryItem[]>([]);
+  // Customer summary visible to all team members inside unlocked Team Panel
+  const [summaryCustomers, setSummaryCustomers] = useState<StampCustomerSummaryItem[]>(() =>
+    readCachedStampSummary()
+  );
+  const [summaryTotalCount, setSummaryTotalCount] = useState<number>(
+    () => readCachedStampSummary().length
+  );
   const [summaryLoading, setSummaryLoading] = useState<boolean>(false);
   const [summaryError, setSummaryError] = useState<string>("");
   const [summaryGasUnsupported, setSummaryGasUnsupported] = useState<boolean>(false);
   const [summaryQuery, setSummaryQuery] = useState<string>("");
   const [isSummaryOpen, setIsSummaryOpen] = useState<boolean>(false);
+
+  const upsertCustomerIntoSummary = (record: StampCustomerRecord) => {
+    if (!record || !record.found || !record.phone) return;
+    const entry: StampCustomerSummaryItem = {
+      phone: normalizeMalaysianPhone(record.phone),
+      nama: record.nama || "Pelanggan FrozenBergerak",
+      kawasan: record.kawasan || "",
+      baki: record.baki,
+      sasaran: record.sasaran,
+      jumlahTebus: record.jumlahTebus,
+      updatedAt: new Date().toISOString(),
+    };
+    setSummaryCustomers((prev) => {
+      const merged = mergeStampSummaryLists([entry], prev);
+      writeCachedStampSummary(merged);
+      setSummaryTotalCount((count) => Math.max(count, merged.length));
+      return merged;
+    });
+  };
 
   const filteredSummaryCustomers = useMemo(() => {
     const raw = summaryQuery.trim().toLowerCase();
@@ -313,11 +385,12 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
     return summaryCustomers.filter((item) => {
       const nameMatch = item.nama.toLowerCase().includes(raw);
+      const areaMatch = item.kawasan.toLowerCase().includes(raw);
       const phoneMatch =
         item.phone.toLowerCase().includes(raw) ||
         (digitsQuery.length > 0 && item.phone.includes(digitsQuery)) ||
         (normalizedQueryPhone.length > 0 && item.phone.includes(normalizedQueryPhone));
-      return nameMatch || phoneMatch;
+      return nameMatch || areaMatch || phoneMatch;
     });
   }, [summaryCustomers, summaryQuery]);
 
@@ -328,8 +401,20 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
     setSummaryError("");
     try {
       const res = await fetchStampSummary(activeToken);
-      setSummaryCustomers(res.customers);
-      setSummaryGasUnsupported(Boolean(res.gasListUnsupported));
+      const unsupported = Boolean(res.gasListUnsupported);
+      setSummaryGasUnsupported(unsupported);
+      if (res.customers.length > 0) {
+        const merged = unsupported
+          ? mergeStampSummaryLists(res.customers, readCachedStampSummary())
+          : res.customers;
+        setSummaryCustomers(merged);
+        writeCachedStampSummary(merged);
+        setSummaryTotalCount(Math.max(res.totalCustomers, merged.length));
+      } else {
+        const cached = readCachedStampSummary();
+        setSummaryCustomers(cached);
+        setSummaryTotalCount(Math.max(res.totalCustomers, cached.length));
+      }
     } catch (err: any) {
       setSummaryError(err?.message || "Gagal memuatkan ringkasan pelanggan.");
     } finally {
@@ -566,6 +651,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
 
       if (lastCheckedPhone === normalized) {
         setCustomerRecord(record);
+      }
+      if (record.found) {
+        upsertCustomerIntoSummary(record);
       }
       if (record.found && effectiveTeamToken) {
         void refreshTeamSummary(effectiveTeamToken);
@@ -2521,7 +2609,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                 {/* Live Stamp Card & Transaction History for Loaded Customer */}
                 {teamCustomer && teamCustomer.found && renderStampCardVisual(teamCustomer)}
 
-                {/* Ringkasan Pelanggan & Stamp (Bacaan Sahaja / View-Only untuk Pengurusan) */}
+                {/* Ringkasan Pelanggan & Setem (Semua Ahli Team) */}
                 <div
                   id="team-customer-summary-section"
                   className="bg-white rounded-3xl border border-[#3BA7F2]/25 shadow-[0_4px_16px_rgba(11,61,145,0.06)] overflow-hidden"
@@ -2537,28 +2625,32 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     }}
                     aria-expanded={isSummaryOpen}
                     aria-controls="team-customer-summary-body"
-                    className="w-full p-5 sm:p-6 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    className="w-full p-5 sm:p-6 flex items-center justify-between gap-3 text-left hover:bg-[#E8F6FF]/40 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-2xl bg-[#E8F6FF] border border-[#3BA7F2]/25 text-[#0B3D91] flex items-center justify-center shrink-0">
                         <Users className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0B3D91]">
                           Ringkasan Pelanggan &amp; Setem
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Pantauan bacaan sahaja • {summaryCustomers.length} pelanggan berdaftar
+                          Senarai penuh team •{" "}
+                          <span className="tabular-nums font-semibold text-slate-600">
+                            {Math.max(summaryTotalCount, summaryCustomers.length)}
+                          </span>{" "}
+                          pelanggan direkodkan
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-900 text-xs font-extrabold tabular-nums">
-                        {summaryCustomers.length} Pelanggan
+                      <span className="px-3 py-1.5 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] text-xs font-extrabold whitespace-nowrap tabular-nums">
+                        {Math.max(summaryTotalCount, summaryCustomers.length)} Pelanggan
                       </span>
                       <ChevronDown
-                        className={`w-5 h-5 text-slate-500 transition-transform duration-200 ${
+                        className={`w-5 h-5 text-[#0B3D91] transition-transform duration-200 ${
                           isSummaryOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -2568,28 +2660,39 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   {isSummaryOpen && (
                     <div
                       id="team-customer-summary-body"
-                      className="px-5 pb-5 sm:px-6 sm:pb-6 pt-1 border-t border-slate-100 space-y-4"
+                      className="px-4 pb-5 sm:px-6 sm:pb-6 pt-1 border-t border-[#E8F6FF] space-y-3.5"
                     >
-                      {/* 1. Jumlah Keseluruhan Pelanggan & 2. Carian Pantas */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
-                        <div className="px-4 py-2.5 rounded-2xl bg-blue-50/80 border border-blue-100 flex items-center justify-between sm:justify-start gap-3 shrink-0">
-                          <span className="text-xs font-bold text-blue-800">
-                            Jumlah Pelanggan:
-                          </span>
-                          <span className="text-base font-extrabold text-blue-950 tabular-nums">
-                            {summaryCustomers.length}
-                          </span>
+                      {/* 1. Jumlah Keseluruhan Pelanggan, Refresh & Carian Pantas */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="px-3.5 py-2 rounded-xl bg-[#E8F6FF]/70 border border-[#3BA7F2]/25 flex items-center gap-2.5">
+                            <span className="text-xs font-bold text-[#0B3D91]">
+                              Jumlah Pelanggan:
+                            </span>
+                            <span className="text-sm font-extrabold text-[#0B3D91] tabular-nums">
+                              {Math.max(summaryTotalCount, summaryCustomers.length)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void refreshTeamSummary()}
+                            disabled={summaryLoading}
+                            aria-label="Muat semula senarai pelanggan"
+                            className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl border border-[#3BA7F2]/30 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] flex items-center justify-center transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60"
+                          >
+                            <RefreshCw className={`w-4 h-4 ${summaryLoading ? "animate-spin" : ""}`} />
+                          </button>
                         </div>
 
                         <div className="relative flex-1">
-                          <Search className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Search className="w-4 h-4 text-[#3BA7F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                           <input
                             id="team-summary-search-input"
                             type="text"
                             value={summaryQuery}
                             onChange={(e) => setSummaryQuery(e.target.value)}
-                            placeholder="Cari nama atau no. telefon..."
-                            className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-xs sm:text-sm font-medium text-slate-900 outline-none"
+                            placeholder="Cari nama, kawasan atau no. telefon..."
+                            className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none"
                           />
                           {summaryQuery && (
                             <button
@@ -2604,10 +2707,19 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         </div>
                       </div>
 
-                      {/* 3. Senarai Nama Pelanggan & Jumlah Stamp Terkumpul (View-Only) */}
+                      {summaryGasUnsupported && (
+                        <div className="px-3.5 py-2.5 rounded-xl bg-[#E8F6FF]/60 border border-[#3BA7F2]/30 text-[11px] text-[#0B3D91] flex items-start gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#7FE7D6] shrink-0 mt-1" />
+                          <span>
+                            Skrip Google Apps Script semasa belum menyokong <span className="font-bold">action=senarai</span>. Rekod pelanggan yang dicari/dikemas kini dipaparkan buat sementara; tambah sokongan <span className="font-bold">senarai</span> pada Apps Script untuk muat semua pelanggan secara automatik.
+                          </span>
+                        </div>
+                      )}
+
+                      {/* 3. Senarai Nama Pelanggan & Jumlah Stamp Terkumpul */}
                       {summaryLoading && summaryCustomers.length === 0 ? (
                         <div className="py-6 text-center text-xs sm:text-sm text-slate-500 flex items-center justify-center gap-2">
-                          <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+                          <RefreshCw className="w-4 h-4 animate-spin text-[#3BA7F2]" />
                           <span>Memuatkan ringkasan pelanggan...</span>
                         </div>
                       ) : summaryError ? (
@@ -2615,9 +2727,9 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                           {summaryError}
                         </div>
                       ) : summaryCustomers.length === 0 ? (
-                        <div className="py-6 px-4 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-600">
+                        <div className="py-6 px-4 text-center bg-[#E8F6FF]/40 rounded-2xl border border-[#3BA7F2]/25 text-xs sm:text-sm text-slate-600">
                           {summaryGasUnsupported
-                            ? "Skrip Google Sheets setem semasa belum menyediakan senarai penuh pelanggan (tindakan 'senarai' belum disokong pada skrip Google Apps Script)."
+                            ? "Tiada rekod disimpan lagi. Cari pelanggan di atas atau aktifkan action=senarai pada Google Apps Script."
                             : "Tiada rekod pelanggan berdaftar ditemui buat masa ini."}
                         </div>
                       ) : filteredSummaryCustomers.length === 0 ? (
@@ -2625,21 +2737,22 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                           Tiada pelanggan sepadan dengan &ldquo;{summaryQuery}&rdquo;.
                         </div>
                       ) : (
-                        <div className="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-80 overflow-y-auto bg-white">
+                        <div className="border border-[#3BA7F2]/25 rounded-2xl divide-y divide-[#E8F6FF] max-h-80 overflow-y-auto bg-white">
                           {filteredSummaryCustomers.map((item) => (
                             <div
                               key={item.phone}
-                              className="px-4 py-3 flex items-center justify-between gap-3"
+                              className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#E8F6FF]/35 transition-colors"
                             >
                               <div className="min-w-0">
-                                <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                <div className="text-xs sm:text-sm font-bold text-[#0B3D91] truncate">
                                   {item.nama}
                                 </div>
-                                <div className="text-[11px] font-mono text-slate-500 tabular-nums mt-0.5">
-                                  +{item.phone}
+                                <div className="text-[11px] font-mono text-slate-500 tabular-nums mt-0.5 truncate">
+                                  {item.phone}
+                                  {item.kawasan ? ` • ${item.kawasan}` : ""}
                                 </div>
                               </div>
-                              <div className="px-3 py-1 rounded-xl bg-blue-50 border border-blue-100 text-blue-900 text-xs sm:text-sm font-extrabold tabular-nums shrink-0">
+                              <div className="px-3 py-1 rounded-full bg-[#E8F6FF] border border-[#3BA7F2]/30 text-[#0B3D91] text-xs sm:text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0">
                                 {item.baki} / {item.sasaran}
                               </div>
                             </div>

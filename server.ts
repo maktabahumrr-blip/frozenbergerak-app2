@@ -5251,12 +5251,12 @@ function upsertStampCustomerIndex(
   const source =
     rawGasData?.pelanggan || rawGasData?.customer || rawGasData?.data || rawGasData;
   const phone = normalizeMalaysianPhoneServer(
-    source?.phone || source?.telefon || source?.no_tel || fallbackPhone
+    source?.phone_id || source?.phone || source?.telefon || source?.no_telefon || source?.no_tel || fallbackPhone
   );
   if (!phone) return;
 
   const namaRaw = String(
-    source?.nama || source?.name || source?.pelanggan || fallbackNama || ""
+    source?.nama || source?.name || source?.nama_pelanggan || source?.pelanggan || fallbackNama || ""
   ).trim();
   const kawasan = String(
     source?.kawasan || source?.area || source?.lokasi || fallbackKawasan || ""
@@ -5705,30 +5705,72 @@ app.get("/api/stamp/semak", async (req: Request, res: Response) => {
 
 function parseStampCustomerListFromRaw(rawGasData: any): IndexedStampCustomer[] | null {
   if (!rawGasData || typeof rawGasData !== "object") return null;
+  const nestedData =
+    rawGasData.data && typeof rawGasData.data === "object" && !Array.isArray(rawGasData.data)
+      ? rawGasData.data
+      : null;
   const candidate = Array.isArray(rawGasData)
     ? rawGasData
-    : rawGasData.customers ||
-      rawGasData.pelanggan ||
-      rawGasData.senarai ||
-      rawGasData.records ||
-      rawGasData.rows ||
-      (Array.isArray(rawGasData.data) ? rawGasData.data : null);
+    : Array.isArray(rawGasData.customers)
+      ? rawGasData.customers
+      : Array.isArray(rawGasData.pelanggan)
+        ? rawGasData.pelanggan
+        : Array.isArray(rawGasData.senarai)
+          ? rawGasData.senarai
+          : Array.isArray(rawGasData.senarai_pelanggan)
+            ? rawGasData.senarai_pelanggan
+            : Array.isArray(rawGasData.semua_pelanggan)
+              ? rawGasData.semua_pelanggan
+              : Array.isArray(rawGasData.records)
+                ? rawGasData.records
+                : Array.isArray(rawGasData.rows)
+                  ? rawGasData.rows
+                  : Array.isArray(rawGasData.list)
+                    ? rawGasData.list
+                    : Array.isArray(rawGasData.result)
+                      ? rawGasData.result
+                      : Array.isArray(rawGasData.data)
+                        ? rawGasData.data
+                        : nestedData
+                          ? nestedData.customers ||
+                            nestedData.pelanggan ||
+                            nestedData.senarai ||
+                            nestedData.records ||
+                            nestedData.rows ||
+                            nestedData.list ||
+                            null
+                          : null;
 
   if (!Array.isArray(candidate)) return null;
 
+  const defaultSasaran = Math.max(
+    1,
+    toStampInt(
+      rawGasData.tetapan?.sasaran_tebus ??
+        rawGasData.tetapan?.sasaran ??
+        rawGasData.sasaran_tebus ??
+        10,
+      10
+    )
+  );
   const nowIso = new Date().toISOString();
   const seen = new Map<string, IndexedStampCustomer>();
   for (const row of candidate) {
     if (!row || typeof row !== "object") continue;
     const phone = normalizeMalaysianPhoneServer(
-      row.phone || row.telefon || row.no_tel || row.noTel || row.hp
+      row.phone_id || row.phone || row.telefon || row.no_telefon || row.no_tel || row.noTel || row.hp
     );
     if (!phone) continue;
-    const nama = String(row.nama || row.name || row.pelanggan || "").trim() || "Pelanggan FrozenBergerak";
+    const nama =
+      String(row.nama || row.name || row.nama_pelanggan || row.pelanggan || "").trim() ||
+      "Pelanggan FrozenBergerak";
     const kawasan = String(row.kawasan || row.area || row.lokasi || "").trim();
-    const baki = Math.max(0, toStampInt(row.baki_stamp ?? row.baki ?? row.stamp_semasa ?? row.stamps, 0));
-    const sasaran = Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? 10, 10));
-    const jumlahTebus = Math.max(0, toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.jumlahTebus, 0));
+    const baki = Math.max(
+      0,
+      toStampInt(row.baki_stamp ?? row.baki ?? row.stamp_semasa ?? row.stamps ?? row.jumlah_stamp_terkumpul, 0)
+    );
+    const sasaran = Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? defaultSasaran, defaultSasaran));
+    const jumlahTebus = Math.max(0, toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.total_tebus ?? row.jumlahTebus, 0));
     seen.set(phone, {
       phone,
       nama,
@@ -5736,7 +5778,7 @@ function parseStampCustomerListFromRaw(rawGasData: any): IndexedStampCustomer[] 
       baki,
       sasaran,
       jumlahTebus,
-      updatedAt: String(row.updatedAt || row.tarikh || nowIso),
+      updatedAt: String(row.kemaskini_terakhir || row.updatedAt || row.tarikh || row.tarikh_daftar || nowIso),
     });
   }
   return Array.from(seen.values());
@@ -5763,7 +5805,9 @@ async function fetchStampCustomersFromSheetCsv(): Promise<IndexedStampCustomer[]
       if (rows.length < 2) continue;
 
       const headers = rows[0].map((h) => h.trim().toLowerCase());
-      const phoneIdx = headers.findIndex((h) => h.includes("tel") || h.includes("phone") || h.includes("hp"));
+      const phoneIdx = headers.findIndex(
+        (h) => h.includes("phone_id") || h.includes("tel") || h.includes("phone") || h.includes("hp")
+      );
       if (phoneIdx === -1) continue;
       const nameIdx = headers.findIndex((h) => h.includes("nama") || h.includes("name"));
       const areaIdx = headers.findIndex((h) => h.includes("kawasan") || h.includes("area") || h.includes("lokasi"));
@@ -5802,9 +5846,18 @@ app.get("/api/stamp/ringkasan", requireStampTeamAuth, async (_req: Request, res:
   const gasList = gasResult.ok ? parseStampCustomerListFromRaw(gasResult.data) : null;
   if (gasList) {
     writeStampCustomersIndex(gasList);
+    const rawTotal = toStampInt(
+      gasResult.data?.totalCustomers ??
+        gasResult.data?.total ??
+        gasResult.data?.jumlah_pelanggan ??
+        gasResult.data?.jumlah ??
+        gasResult.data?.count,
+      gasList.length
+    );
     res.json({
+      ok: true,
       success: true,
-      totalCustomers: gasList.length,
+      totalCustomers: Math.max(rawTotal, gasList.length),
       customers: gasList,
       gasListUnsupported: false,
     });

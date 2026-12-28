@@ -187,9 +187,11 @@ export function parseStampApiResponse(raw: any, requestedPhone: string): StampCu
   const phone =
     normalizeMalaysianPhone(
       String(
-        customerSource?.phone ||
+        customerSource?.phone_id ||
+          customerSource?.phone ||
           customerSource?.telefon ||
           customerSource?.no_telefon ||
+          customerSource?.no_tel ||
           raw?.normalizedPhone ||
           requestedPhone
       )
@@ -949,20 +951,120 @@ export async function fetchStampSummary(authToken: string): Promise<StampSummary
     );
   }
 
+  const nestedData =
+    data?.data && typeof data.data === "object" && !Array.isArray(data.data)
+      ? data.data
+      : null;
+
+  const rawCustomers = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.customers)
+      ? data.customers
+      : Array.isArray(data?.pelanggan)
+        ? data.pelanggan
+        : Array.isArray(data?.senarai)
+          ? data.senarai
+          : Array.isArray(data?.senarai_pelanggan)
+            ? data.senarai_pelanggan
+            : Array.isArray(data?.semua_pelanggan)
+              ? data.semua_pelanggan
+              : Array.isArray(data?.records)
+                ? data.records
+                : Array.isArray(data?.rows)
+                  ? data.rows
+                  : Array.isArray(data?.list)
+                    ? data.list
+                    : Array.isArray(data?.data)
+                      ? data.data
+                      : nestedData
+                        ? nestedData.customers ||
+                          nestedData.pelanggan ||
+                          nestedData.senarai ||
+                          nestedData.records ||
+                          nestedData.rows ||
+                          nestedData.list ||
+                          []
+                        : [];
+
+  const defaultSasaran = Math.max(
+    1,
+    toFiniteInt(
+      data?.tetapan?.sasaran_tebus ??
+        data?.tetapan?.sasaran ??
+        nestedData?.tetapan?.sasaran_tebus ??
+        data?.sasaran_tebus ??
+        10,
+      10
+    )
+  );
+
+  const normalizedCustomers: StampCustomerSummaryItem[] = Array.isArray(rawCustomers)
+    ? rawCustomers
+        .map((item: any) => {
+          const phone = normalizeMalaysianPhone(
+            String(
+              item?.phone_id ||
+                item?.phone ||
+                item?.telefon ||
+                item?.no_telefon ||
+                item?.no_tel ||
+                item?.noTel ||
+                item?.hp ||
+                ""
+            )
+          );
+          if (!phone) return null;
+          return {
+            phone,
+            nama:
+              String(item?.nama || item?.name || item?.nama_pelanggan || item?.pelanggan || "").trim() ||
+              "Pelanggan FrozenBergerak",
+            kawasan: String(item?.kawasan || item?.area || item?.lokasi || "").trim(),
+            baki: Math.max(
+              0,
+              toFiniteInt(
+                item?.baki_stamp ??
+                  item?.baki ??
+                  item?.stamp_semasa ??
+                  item?.stamps ??
+                  item?.jumlah_stamp_terkumpul,
+                0
+              )
+            ),
+            sasaran: Math.max(
+              1,
+              toFiniteInt(item?.sasaran_tebus ?? item?.sasaran ?? defaultSasaran, defaultSasaran)
+            ),
+            jumlahTebus: Math.max(
+              0,
+              toFiniteInt(
+                item?.jumlah_tebus ?? item?.tebus_count ?? item?.total_tebus ?? item?.jumlahTebus,
+                0
+              )
+            ),
+            updatedAt: String(
+              item?.kemaskini_terakhir || item?.updatedAt || item?.tarikh || item?.tarikh_daftar || ""
+            ),
+          };
+        })
+        .filter((item): item is StampCustomerSummaryItem => item !== null)
+    : [];
+
+  const serverCount = toFiniteInt(
+    data?.totalCustomers ??
+      data?.total ??
+      data?.jumlah_pelanggan ??
+      data?.jumlah ??
+      data?.count ??
+      nestedData?.totalCustomers ??
+      nestedData?.total,
+    normalizedCustomers.length
+  );
+
   return {
     success: true,
-    totalCustomers: toFiniteInt(data?.totalCustomers, Array.isArray(data?.customers) ? data.customers.length : 0),
+    totalCustomers: Math.max(serverCount, normalizedCustomers.length),
     gasListUnsupported: Boolean(data?.gasListUnsupported),
-    customers: Array.isArray(data?.customers)
-      ? data.customers.map((item: any) => ({
-          phone: String(item?.phone || ""),
-          nama: String(item?.nama || "Pelanggan FrozenBergerak"),
-          kawasan: String(item?.kawasan || ""),
-          baki: Math.max(0, toFiniteInt(item?.baki, 0)),
-          sasaran: Math.max(1, toFiniteInt(item?.sasaran, 10)),
-          jumlahTebus: Math.max(0, toFiniteInt(item?.jumlahTebus, 0)),
-          updatedAt: String(item?.updatedAt || ""),
-        }))
-      : [],
+    customers: normalizedCustomers,
   };
 }

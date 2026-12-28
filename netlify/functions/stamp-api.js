@@ -328,35 +328,265 @@ function toStampInt(val, fallback = 0) {
   return fallback;
 }
 
+const warmCustomerCache = new Map();
+
+function upsertWarmCustomer(rawGasData, fallbackPhone, fallbackNama, fallbackKawasan) {
+  if (!rawGasData || typeof rawGasData !== "object") return;
+  const statusStr = String(rawGasData.status || "").toLowerCase();
+  if (statusStr === "not_found" || statusStr === "error" || rawGasData.found === false) return;
+
+  const source = rawGasData.pelanggan || rawGasData.customer || rawGasData.data || rawGasData;
+  const phone = normalizeMalaysianPhone(
+    source?.phone_id ||
+      source?.phone ||
+      source?.telefon ||
+      source?.no_telefon ||
+      source?.no_tel ||
+      source?.noTel ||
+      source?.hp ||
+      fallbackPhone
+  );
+  if (!phone) return;
+
+  const hasCustomerFields =
+    Boolean(source?.nama || source?.name || source?.nama_pelanggan || fallbackNama) ||
+    Boolean(rawGasData.pelanggan || rawGasData.customer) ||
+    source?.baki_stamp !== undefined ||
+    source?.baki !== undefined;
+  if (!hasCustomerFields) return;
+
+  const prev = warmCustomerCache.get(phone);
+  warmCustomerCache.set(phone, {
+    phone,
+    nama:
+      String(source?.nama || source?.name || source?.nama_pelanggan || fallbackNama || prev?.nama || "").trim() ||
+      "Pelanggan FrozenBergerak",
+    kawasan: String(source?.kawasan || source?.area || source?.lokasi || fallbackKawasan || prev?.kawasan || "").trim(),
+    baki: Math.max(
+      0,
+      toStampInt(
+        source?.baki_stamp ??
+          source?.baki ??
+          source?.stamp_semasa ??
+          source?.stamps ??
+          rawGasData.baki_stamp ??
+          rawGasData.baki ??
+          prev?.baki,
+        0
+      )
+    ),
+    sasaran: Math.max(
+      1,
+      toStampInt(
+        source?.sasaran_tebus ??
+          source?.sasaran ??
+          rawGasData.tetapan?.sasaran_tebus ??
+          rawGasData.tetapan?.sasaran ??
+          rawGasData.sasaran_tebus ??
+          prev?.sasaran,
+        10
+      )
+    ),
+    jumlahTebus: Math.max(
+      0,
+      toStampInt(
+        source?.jumlah_tebus ??
+          source?.tebus_count ??
+          source?.total_tebus ??
+          source?.jumlahTebus ??
+          rawGasData.jumlah_tebus ??
+          prev?.jumlahTebus,
+        0
+      )
+    ),
+    updatedAt: String(
+      source?.kemaskini_terakhir ||
+        source?.updatedAt ||
+        source?.tarikh ||
+        source?.tarikh_daftar ||
+        new Date().toISOString()
+    ),
+  });
+}
+
 function parseCustomerList(rawGasData) {
   if (!rawGasData || typeof rawGasData !== "object") return null;
+  const nestedData =
+    rawGasData.data && typeof rawGasData.data === "object" && !Array.isArray(rawGasData.data)
+      ? rawGasData.data
+      : null;
+
   const candidate = Array.isArray(rawGasData)
     ? rawGasData
-    : rawGasData.customers ||
-      rawGasData.pelanggan ||
-      rawGasData.senarai ||
-      rawGasData.records ||
-      rawGasData.rows ||
-      (Array.isArray(rawGasData.data) ? rawGasData.data : null);
+    : Array.isArray(rawGasData.customers)
+      ? rawGasData.customers
+      : Array.isArray(rawGasData.pelanggan)
+        ? rawGasData.pelanggan
+        : Array.isArray(rawGasData.senarai)
+          ? rawGasData.senarai
+          : Array.isArray(rawGasData.senarai_pelanggan)
+            ? rawGasData.senarai_pelanggan
+            : Array.isArray(rawGasData.semua_pelanggan)
+              ? rawGasData.semua_pelanggan
+              : Array.isArray(rawGasData.records)
+                ? rawGasData.records
+                : Array.isArray(rawGasData.rows)
+                  ? rawGasData.rows
+                  : Array.isArray(rawGasData.list)
+                    ? rawGasData.list
+                    : Array.isArray(rawGasData.result)
+                      ? rawGasData.result
+                      : Array.isArray(rawGasData.data)
+                        ? rawGasData.data
+                        : nestedData
+                          ? nestedData.customers ||
+                            nestedData.pelanggan ||
+                            nestedData.senarai ||
+                            nestedData.records ||
+                            nestedData.rows ||
+                            nestedData.list ||
+                            null
+                          : null;
+
   if (!Array.isArray(candidate)) return null;
 
+  const defaultSasaran = Math.max(
+    1,
+    toStampInt(
+      rawGasData.tetapan?.sasaran_tebus ??
+        rawGasData.tetapan?.sasaran ??
+        nestedData?.tetapan?.sasaran_tebus ??
+        rawGasData.sasaran_tebus ??
+        10,
+      10
+    )
+  );
   const nowIso = new Date().toISOString();
   const seen = new Map();
   for (const row of candidate) {
     if (!row || typeof row !== "object") continue;
-    const phone = normalizeMalaysianPhone(row.phone || row.telefon || row.no_tel || row.noTel || row.hp);
+    const phone = normalizeMalaysianPhone(
+      row.phone_id ||
+        row.phone ||
+        row.telefon ||
+        row.no_telefon ||
+        row.no_tel ||
+        row.noTel ||
+        row.hp
+    );
     if (!phone) continue;
     seen.set(phone, {
       phone,
-      nama: String(row.nama || row.name || row.pelanggan || "").trim() || "Pelanggan FrozenBergerak",
+      nama:
+        String(row.nama || row.name || row.nama_pelanggan || row.pelanggan || "").trim() ||
+        "Pelanggan FrozenBergerak",
       kawasan: String(row.kawasan || row.area || row.lokasi || "").trim(),
-      baki: Math.max(0, toStampInt(row.baki_stamp ?? row.baki ?? row.stamp_semasa ?? row.stamps, 0)),
-      sasaran: Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? 10, 10)),
-      jumlahTebus: Math.max(0, toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.jumlahTebus, 0)),
-      updatedAt: String(row.updatedAt || row.tarikh || nowIso),
+      baki: Math.max(
+        0,
+        toStampInt(
+          row.baki_stamp ??
+            row.baki ??
+            row.stamp_semasa ??
+            row.stamps ??
+            row.jumlah_stamp_terkumpul,
+          0
+        )
+      ),
+      sasaran: Math.max(1, toStampInt(row.sasaran_tebus ?? row.sasaran ?? defaultSasaran, defaultSasaran)),
+      jumlahTebus: Math.max(
+        0,
+        toStampInt(row.jumlah_tebus ?? row.tebus_count ?? row.total_tebus ?? row.jumlahTebus, 0)
+      ),
+      updatedAt: String(row.kemaskini_terakhir || row.updatedAt || row.tarikh || row.tarikh_daftar || nowIso),
     });
   }
   return Array.from(seen.values());
+}
+
+function parseCsvRows(csvText) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const next = csvText[i + 1];
+    if (ch === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      row.push(cell);
+      cell = "";
+    } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+      if (ch === "\r" && next === "\n") i++;
+      row.push(cell);
+      if (row.some((c) => c.trim().length > 0)) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim().length > 0)) rows.push(row);
+  return rows;
+}
+
+async function fetchCustomersFromSheetCsv() {
+  const rawSheet = String(process.env.STAMP_SHEET_ID || "").trim();
+  if (!rawSheet) return null;
+  const match = rawSheet.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  const sheetId = match ? match[1] : rawSheet;
+  if (!sheetId) return null;
+
+  const tabCandidates = ["Pelanggan", "PELANGGAN", "Stamp", "STAMP", ""];
+  for (const tab of tabCandidates) {
+    try {
+      const url = tab
+        ? `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`
+        : `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const csvText = await res.text();
+      if (!csvText || csvText.trim().startsWith("<")) continue;
+      const rows = parseCsvRows(csvText);
+      if (rows.length < 2) continue;
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      const phoneIdx = headers.findIndex(
+        (h) => h.includes("phone_id") || h.includes("tel") || h.includes("phone") || h.includes("hp")
+      );
+      if (phoneIdx === -1) continue;
+      const nameIdx = headers.findIndex((h) => h.includes("nama") || h.includes("name"));
+      const areaIdx = headers.findIndex((h) => h.includes("kawasan") || h.includes("area") || h.includes("lokasi"));
+      const bakiIdx = headers.findIndex((h) => h.includes("baki") || h.includes("stamp"));
+      const sasaranIdx = headers.findIndex((h) => h.includes("sasaran"));
+      const tebusIdx = headers.findIndex((h) => h.includes("tebus"));
+      const nowIso = new Date().toISOString();
+      const map = new Map();
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        const phone = normalizeMalaysianPhone(cols[phoneIdx]);
+        if (!phone) continue;
+        map.set(phone, {
+          phone,
+          nama: (nameIdx >= 0 ? cols[nameIdx] : "").trim() || "Pelanggan FrozenBergerak",
+          kawasan: (areaIdx >= 0 ? cols[areaIdx] : "").trim(),
+          baki: Math.max(0, toStampInt(bakiIdx >= 0 ? cols[bakiIdx] : 0, 0)),
+          sasaran: Math.max(1, toStampInt(sasaranIdx >= 0 ? cols[sasaranIdx] : 10, 10)),
+          jumlahTebus: Math.max(0, toStampInt(tebusIdx >= 0 ? cols[tebusIdx] : 0, 0)),
+          updatedAt: nowIso,
+        });
+      }
+      if (map.size > 0) return Array.from(map.values());
+    } catch {
+      // try next tab candidate
+    }
+  }
+  return null;
 }
 
 const pinAttempts = new Map();
@@ -558,6 +788,9 @@ export const handler = async (event) => {
         );
       }
       const result = await callStampGas("semak", { phone: normalizedPhone });
+      if (result.ok) {
+        upsertWarmCustomer(result.data, normalizedPhone);
+      }
       return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
     }
 
@@ -594,16 +827,63 @@ export const handler = async (event) => {
     }
 
     if (route === "ringkasan" && event.httpMethod === "GET") {
+      // 1. Try action=senarai directly from Google Apps Script
       const gasResult = await callStampGas("senarai", { phone: "60123456789" });
       const gasList = gasResult.ok ? parseCustomerList(gasResult.data) : null;
+      if (gasList) {
+        gasList.forEach((c) => warmCustomerCache.set(c.phone, c));
+        const rawTotal = toStampInt(
+          gasResult.data?.totalCustomers ??
+            gasResult.data?.total ??
+            gasResult.data?.jumlah_pelanggan ??
+            gasResult.data?.jumlah ??
+            gasResult.data?.count,
+          gasList.length
+        );
+        return jsonResponse(
+          200,
+          {
+            ok: true,
+            success: true,
+            totalCustomers: Math.max(rawTotal, gasList.length),
+            customers: gasList,
+            gasListUnsupported: false,
+          },
+          headers
+        );
+      }
+
+      const gasMsg = String(gasResult.data?.message || gasResult.data?.error || "").toLowerCase();
+      const gasListUnsupported =
+        gasMsg.includes("tindakan") || gasMsg.includes("tidak dikenali") || !gasList;
+
+      // 2. Try Google Sheet CSV fallback if STAMP_SHEET_ID is configured
+      const csvList = await fetchCustomersFromSheetCsv();
+      if (csvList) {
+        csvList.forEach((c) => warmCustomerCache.set(c.phone, c));
+        return jsonResponse(
+          200,
+          {
+            ok: true,
+            success: true,
+            totalCustomers: csvList.length,
+            customers: csvList,
+            gasListUnsupported: false,
+          },
+          headers
+        );
+      }
+
+      // 3. Fallback to warm-instance cache of customers seen during semak/tambah/tebus/laras
+      const cachedList = Array.from(warmCustomerCache.values());
       return jsonResponse(
         200,
         {
           ok: true,
           success: true,
-          totalCustomers: gasList ? gasList.length : 0,
-          customers: gasList || [],
-          gasListUnsupported: !gasList,
+          totalCustomers: cachedList.length,
+          customers: cachedList,
+          gasListUnsupported,
         },
         headers
       );
@@ -655,11 +935,17 @@ export const handler = async (event) => {
           );
         }
         const result = await callStampGas("tambah", { phone: normalizedPhone, nama, kawasan, jumlah, team, catatan });
+        if (result.ok) {
+          upsertWarmCustomer(result.data, normalizedPhone, nama, kawasan);
+        }
         return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
       }
 
       if (route === "tebus") {
         const result = await callStampGas("tebus", { phone: normalizedPhone, team, catatan });
+        if (result.ok) {
+          upsertWarmCustomer(result.data, normalizedPhone);
+        }
         return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
       }
 
@@ -672,6 +958,9 @@ export const handler = async (event) => {
         );
       }
       const result = await callStampGas("laras", { phone: normalizedPhone, perubahan, team, catatan });
+      if (result.ok) {
+        upsertWarmCustomer(result.data, normalizedPhone);
+      }
       return jsonResponse(result.statusCode, { ...result.data, normalizedPhone }, headers);
     }
 
