@@ -7,6 +7,7 @@ import { createServer as createViteServer } from "vite";
 import { buildUnifiedAppsScriptCode } from "./src/config/appsScriptTemplate";
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = 3000;
 
 app.use(express.json({ limit: "50mb" }));
@@ -580,8 +581,8 @@ function clearDeletedScheduleId(id: string) {
 }
 
 // Secret key for HMAC token signing
-let AUTH_SECRET = "";
-if (fs.existsSync(AUTH_SECRET_FILE)) {
+let AUTH_SECRET = process.env.AUTH_SECRET?.trim() || "";
+if (!AUTH_SECRET && fs.existsSync(AUTH_SECRET_FILE)) {
   try {
     AUTH_SECRET = fs.readFileSync(AUTH_SECRET_FILE, "utf-8").trim();
   } catch {}
@@ -5130,6 +5131,7 @@ app.get("/api/schedule/apps-script-code", (_req: Request, res: Response) => {
 // ============================================================================
 const STAMP_GAS_ENDPOINT =
   process.env.STAMP_GAS_URL?.trim() ||
+  process.env.VITE_STAMP_GAS_URL?.trim() ||
   "https://script.google.com/macros/s/AKfycbzqZivnRY9YyM3d1I34eugzqpluKfAPfyB2VoVv7YEd2z-qHaYmYNMWhYqcK008ckwqOA/exec";
 
 const STAMP_TEAM_MEMBERS = ["Nazihah", "Ahda", "Husna", "Alia"] as const;
@@ -5138,7 +5140,7 @@ type StampTeamMember = (typeof STAMP_TEAM_MEMBERS)[number];
 const STAMP_ACCESS_MEMBERS = [...STAMP_TEAM_MEMBERS, "Pengurusan"] as const;
 type StampAccessMember = (typeof STAMP_ACCESS_MEMBERS)[number];
 
-const FIXED_STAMP_TEAM_PIN = "929394";
+const FIXED_STAMP_TEAM_PIN = process.env.STAMP_TEAM_PIN?.trim() || "929394";
 const stampPinAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function normalizeStampTeamMember(rawTeam: unknown): StampTeamMember | null {
@@ -5499,13 +5501,17 @@ app.post("/api/stamp/pin-setup", (_req: Request, res: Response) => {
 });
 
 app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   try {
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
     const now = Date.now();
     const existingAttempt = stampPinAttempts.get(clientIp);
     if (existingAttempt && existingAttempt.resetAt > now && existingAttempt.count >= 10) {
       res.status(429).json({
+        ok: false,
         success: false,
+        valid: false,
+        code: "RATE_LIMITED",
         error: "Terlalu banyak percubaan PIN salah. Sila tunggu 10 minit sebelum mencuba semula.",
       });
       return;
@@ -5517,7 +5523,10 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
 
     if (hasTeamField && !team) {
       res.status(400).json({
+        ok: false,
         success: false,
+        valid: false,
+        code: "INVALID_TEAM",
         error: "Sila pilih ahli team atau Pengurusan (Nazihah, Ahda, Husna, Alia, atau Pengurusan).",
       });
       return;
@@ -5526,7 +5535,10 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
     if (rawPinToken) {
       if (!verifyStampPinVerifiedToken(rawPinToken)) {
         res.status(401).json({
+          ok: false,
           success: false,
+          valid: false,
+          code: "STAMP_SESSION_INVALID",
           error: "Sesi pengesahan PIN telah tamat. Sila masukkan PIN semula.",
         });
         return;
@@ -5534,7 +5546,10 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
 
       if (!team) {
         res.status(400).json({
+          ok: false,
           success: false,
+          valid: false,
+          code: "TEAM_REQUIRED",
           error: "Sila pilih ahli team atau Pengurusan.",
         });
         return;
@@ -5542,7 +5557,9 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
 
       const token = signStampTeamToken(team);
       res.json({
+        ok: true,
         success: true,
+        valid: true,
         token,
         team,
         greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
@@ -5557,7 +5574,10 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
     const cleanPin = String(req.body?.pin || "").trim();
     if (!cleanPin) {
       res.status(400).json({
+        ok: false,
         success: false,
+        valid: false,
+        code: "PIN_REQUIRED",
         error: "Sila masukkan PIN Team.",
       });
       return;
@@ -5570,7 +5590,10 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
         resetAt: now + 10 * 60 * 1000,
       });
       res.status(401).json({
+        ok: false,
         success: false,
+        valid: false,
+        code: "INVALID_PIN",
         error: "PIN tidak tepat. Sila semak semula PIN Panel Team.",
       });
       return;
@@ -5581,7 +5604,9 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
     if (!team) {
       const pinToken = signStampPinVerifiedToken();
       res.json({
+        ok: true,
         success: true,
+        valid: true,
         pinVerified: true,
         pinToken,
       });
@@ -5590,7 +5615,9 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
 
     const token = signStampTeamToken(team);
     res.json({
+      ok: true,
       success: true,
+      valid: true,
       token,
       team,
       greeting: team === "Pengurusan" ? "Mod Pantauan Pengurusan" : "Semoga murah rezeki",
@@ -5600,9 +5627,13 @@ app.post("/api/stamp/verify-pin", (req: Request, res: Response) => {
           : `Selamat bertugas, ${team}. Semoga murah rezeki!`,
     });
   } catch (error: any) {
+    console.error("[verify-pin] Unexpected error:", error?.message || error);
     res.status(500).json({
+      ok: false,
       success: false,
-      error: error?.message || "Ralat pengesahan PIN Team.",
+      valid: false,
+      code: "SERVER_ERROR",
+      error: "Ralat pengesahan PIN Team. Sila cuba sebentar lagi.",
     });
   }
 });
@@ -6020,6 +6051,33 @@ app.post("/api/coverage-areas", requireAdminOrTeamAuth, (req: Request, res: Resp
   res.json({
     success: true,
     areas: readCustomCoverageAreasFile(),
+  });
+});
+
+// Ensure unmatched /api/* routes and JSON parse errors return JSON, never HTML SPA fallback
+app.use("/api", (_req: Request, res: Response) => {
+  res.status(404).json({
+    ok: false,
+    success: false,
+    code: "API_NOT_FOUND",
+    error: "Endpoint API tidak ditemui.",
+  });
+});
+
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  if (!req.path.startsWith("/api")) {
+    next(err);
+    return;
+  }
+  const isBadJson = err instanceof SyntaxError && "body" in err;
+  console.error(`[API Error] ${req.method} ${req.path}:`, err?.message || err);
+  res.status(isBadJson ? 400 : 500).json({
+    ok: false,
+    success: false,
+    code: isBadJson ? "INVALID_JSON_REQUEST" : "SERVER_ERROR",
+    error: isBadJson
+      ? "Format permintaan tidak sah."
+      : "Pelayan sedang mengalami gangguan sementara. Sila cuba sebentar lagi.",
   });
 });
 

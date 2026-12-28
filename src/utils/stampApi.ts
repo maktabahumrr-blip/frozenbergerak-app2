@@ -259,32 +259,261 @@ export function parseStampApiResponse(raw: any, requestedPhone: string): StampCu
   };
 }
 
-async function parseJsonSafe(res: Response): Promise<any> {
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error("Respons pelayan tidak sah. Sila cuba sebentar lagi.");
+const STAMP_API_BASE_URL = String(
+  (import.meta as any).env?.VITE_API_BASE_URL || ""
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+function resolveStampApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return STAMP_API_BASE_URL ? `${STAMP_API_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+export interface StampApiError extends Error {
+  status?: number;
+  code?: string;
+  requiresPinReset?: boolean;
+  requiresFirstRunSetup?: boolean;
+  isConnectionError?: boolean;
+}
+
+function createStampApiError(
+  message: string,
+  options: {
+    status?: number;
+    code?: string;
+    requiresPinReset?: boolean;
+    requiresFirstRunSetup?: boolean;
+    isConnectionError?: boolean;
+  } = {}
+): StampApiError {
+  const err = new Error(message) as StampApiError;
+  if (options.status !== undefined) err.status = options.status;
+  if (options.code) err.code = options.code;
+  if (options.requiresPinReset !== undefined) err.requiresPinReset = options.requiresPinReset;
+  if (options.requiresFirstRunSetup !== undefined) {
+    err.requiresFirstRunSetup = options.requiresFirstRunSetup;
   }
+  if (options.isConnectionError !== undefined) err.isConnectionError = options.isConnectionError;
+  return err;
+}
+
+function isDevEnvironment(): boolean {
+  try {
+    return Boolean((import.meta as any).env?.DEV);
+  } catch {
+    return false;
+  }
+}
+
+function logStampApiIssue(
+  context: string,
+  details: {
+    endpoint: string;
+    status?: number;
+    contentType?: string;
+    reason: string;
+    snippet?: string;
+  }
+): void {
+  if (!isDevEnvironment()) return;
+  console.warn(`[stampApi:${context}]`, {
+    endpoint: details.endpoint,
+    status: details.status,
+    contentType: details.contentType,
+    reason: details.reason,
+    ...(details.snippet ? { snippet: details.snippet } : {}),
+  });
+}
+
+function looksLikeHtml(text: string, contentType: string): boolean {
+  const ct = contentType.toLowerCase();
+  if (ct.includes("text/html") || ct.includes("application/xhtml")) return true;
+  const trimmed = text.trimStart().toLowerCase();
+  return (
+    trimmed.startsWith("<!doctype") ||
+    trimmed.startsWith("<html") ||
+    trimmed.startsWith("<head") ||
+    trimmed.startsWith("<body")
+  );
+}
+
+function getFriendlyStatusMessage(status: number, context: string): string {
+  if (status === 429) {
+    return "Terlalu banyak percubaan. Sila tunggu sebentar sebelum mencuba semula.";
+  }
+  if (status === 404 || status === 405) {
+    return context.includes("pin")
+      ? "Perkhidmatan pengesahan Panel Team tidak ditemui pada pelayan ini. Sila cuba sebentar lagi."
+      : "Perkhidmatan setem tidak ditemui pada pelayan ini. Sila cuba sebentar lagi.";
+  }
+  if (status >= 500) {
+    return "Pelayan sedang mengalami gangguan sementara. Sila cuba sebentar lagi.";
+  }
+  return "Respons pelayan tidak sah. Sila cuba sebentar lagi.";
+}
+
+function isResponseSuccess(data: any): boolean {
+  if (!data || typeof data !== "object") return false;
+  if (data.success === true || data.ok === true || data.valid === true) return true;
+  if (data.success === false || data.ok === false || data.valid === false) return false;
+  const statusStr = String(data.status || "").toLowerCase().trim();
+  if (statusStr === "ok" || statusStr === "success" || statusStr === "valid") return true;
+  return false;
+}
+
+function extractApiErrorMessage(data: any): string {
+  if (!data || typeof data !== "object") return "";
+  const candidate = data.error || data.message;
+  return typeof candidate === "string" ? candidate.trim() : "";
+}
+
+async function fetchStampJson(
+  path: string,
+  init: RequestInit,
+  context: string
+): Promise<{ res: Response; data: any }> {
+  const endpoint = resolveStampApiUrl(path);
+  let res: Response;
+
+  try {
+    res = await fetch(endpoint, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        ...(init.headers || {}),
+      },
+    });
+  } catch (networkErr: any) {
+    const isAbort = networkErr?.name === "AbortError" || networkErr?.name === "TimeoutError";
+    logStampApiIssue(context, {
+      endpoint: path,
+      reason: isAbort ? "timeout" : "network_error",
+    });
+    throw createStampApiError(
+      isAbort
+        ? "Sambungan ke pelayan mengambil masa terlalu lama. Sila cuba lagi."
+        : "Gagal menghubungi pelayan. Sila semak sambungan internet anda dan cuba lagi.",
+      { isConnectionError: true }
+    );
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  let rawText = "";
+  try {
+    rawText = await res.text();
+  } catch {
+    logStampApiIssue(context, {
+      endpoint: path,
+      status: res.status,
+      contentType,
+      reason: "body_read_error",
+    });
+    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
+      status: res.status,
+      isConnectionError: true,
+    });
+  }
+
+  if (!rawText.trim()) {
+    logStampApiIssue(context, {
+      endpoint: path,
+      status: res.status,
+      contentType,
+      reason: "empty_body",
+    });
+    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
+      status: res.status,
+      isConnectionError: res.status >= 500 || res.status === 404 || res.status === 405 || res.ok,
+    });
+  }
+
+  if (looksLikeHtml(rawText, contentType)) {
+    logStampApiIssue(context, {
+      endpoint: path,
+      status: res.status,
+      contentType,
+      reason: "html_response",
+      snippet: rawText.slice(0, 120),
+    });
+    throw createStampApiError(
+      res.status === 429
+        ? getFriendlyStatusMessage(429, context)
+        : context.includes("pin")
+          ? "Perkhidmatan pengesahan Panel Team tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi."
+          : "Perkhidmatan setem tidak dapat dicapai pada pelayan ini. Sila cuba sebentar lagi.",
+      {
+        status: res.status,
+        isConnectionError: true,
+      }
+    );
+  }
+
+  let data: any;
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    logStampApiIssue(context, {
+      endpoint: path,
+      status: res.status,
+      contentType,
+      reason: "invalid_json",
+      snippet: rawText.slice(0, 120),
+    });
+    throw createStampApiError(getFriendlyStatusMessage(res.status, context), {
+      status: res.status,
+      isConnectionError: true,
+    });
+  }
+
+  if (!res.ok) {
+    const serverMsg = extractApiErrorMessage(data);
+    logStampApiIssue(context, {
+      endpoint: path,
+      status: res.status,
+      contentType,
+      reason: "http_error",
+    });
+    if (res.status === 429) {
+      throw createStampApiError(serverMsg || getFriendlyStatusMessage(429, context), {
+        status: 429,
+        code: typeof data?.code === "string" ? data.code : "RATE_LIMITED",
+      });
+    }
+    if (res.status === 404 || res.status === 405 || res.status >= 500) {
+      throw createStampApiError(serverMsg || getFriendlyStatusMessage(res.status, context), {
+        status: res.status,
+        code: typeof data?.code === "string" ? data.code : undefined,
+        isConnectionError: true,
+      });
+    }
+  }
+
+  return { res, data };
 }
 
 export async function semakStamp(rawPhone: string): Promise<StampCustomerRecord> {
   const normalizedPhone = normalizeMalaysianPhone(rawPhone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah. Contoh: 60123456789.");
+    throw createStampApiError("Format nombor telefon tidak sah. Contoh: 60123456789.");
   }
 
-  const res = await fetch(`/api/stamp/semak?phone=${encodeURIComponent(normalizedPhone)}`, {
-    method: "GET",
-    cache: "no-store",
-  });
+  const { res, data } = await fetchStampJson(
+    `/api/stamp/semak?phone=${encodeURIComponent(normalizedPhone)}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+    "semak"
+  );
 
-  const data = await parseJsonSafe(res);
   const statusStr = String(data?.status || "").toLowerCase();
 
   if (!res.ok || (statusStr === "error" && !data?.pelanggan)) {
-    throw new Error(
-      data?.message || data?.error || "Gagal menyemak rekod setem buat masa ini."
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal menyemak rekod setem buat masa ini.",
+      { status: res.status }
     );
   }
 
@@ -292,13 +521,19 @@ export async function semakStamp(rawPhone: string): Promise<StampCustomerRecord>
 }
 
 export async function getStampPinStatus(): Promise<StampPinStatusResponse> {
-  const res = await fetch("/api/stamp/pin-status", {
-    method: "GET",
-    cache: "no-store",
-  });
-  const data = await parseJsonSafe(res);
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/pin-status",
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+    "pin-status"
+  );
   if (!res.ok) {
-    throw new Error(data?.error || "Gagal menyemak status keselamatan PIN.");
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal menyemak status keselamatan PIN.",
+      { status: res.status }
+    );
   }
   return {
     isPinConfigured: Boolean(data?.isPinConfigured),
@@ -307,31 +542,67 @@ export async function getStampPinStatus(): Promise<StampPinStatusResponse> {
 }
 
 export async function setupStampPin(pin: string, team: StampTeamMember): Promise<StampPinAuthResponse> {
-  const res = await fetch("/api/stamp/pin-setup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin, team }),
-  });
-  const data = await parseJsonSafe(res);
-  if (!res.ok || !data?.success || !data?.token) {
-    throw new Error(data?.error || "Gagal menetapkan PIN keselamatan team.");
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/pin-setup",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin, team }),
+    },
+    "pin-setup"
+  );
+  const authToken = String(data?.token || data?.accessToken || "").trim();
+  if (!res.ok || !isResponseSuccess(data) || !authToken) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal menetapkan PIN keselamatan team.",
+      { status: res.status }
+    );
   }
-  return data;
+  return {
+    ...data,
+    success: true,
+    token: authToken,
+    team: data?.team || team,
+  };
 }
 
 export async function verifyStampPinOnly(pin: string): Promise<{ success: boolean; pinToken: string }> {
-  const res = await fetch("/api/stamp/verify-pin", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin }),
-  });
-  const data = await parseJsonSafe(res);
-  if (!res.ok || !data?.success || !data?.pinToken) {
-    throw new Error(data?.error || "PIN tidak tepat. Sila cuba lagi.");
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/verify-pin",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin }),
+      cache: "no-store",
+    },
+    "verify-pin"
+  );
+  const pinToken = String(data?.pinToken || data?.token || "").trim();
+  if (!res.ok || !isResponseSuccess(data) || !pinToken) {
+    const serverMsg = extractApiErrorMessage(data);
+    if (res.ok && isResponseSuccess(data) && !pinToken) {
+      logStampApiIssue("verify-pin", {
+        endpoint: "/api/stamp/verify-pin",
+        status: res.status,
+        reason: "missing_pin_token",
+      });
+      throw createStampApiError("Respons pelayan tidak sah. Sila cuba sebentar lagi.", {
+        status: res.status,
+        isConnectionError: true,
+      });
+    }
+    throw createStampApiError(
+      serverMsg || (res.status === 401 || res.status === 403 ? "PIN tidak tepat. Sila cuba lagi." : "Pengesahan PIN gagal. Sila cuba sebentar lagi."),
+      {
+        status: res.status,
+        code: typeof data?.code === "string" ? data.code : undefined,
+        requiresPinReset: res.status === 401 || res.status === 403,
+      }
+    );
   }
   return {
     success: true,
-    pinToken: String(data.pinToken),
+    pinToken,
   };
 }
 
@@ -339,33 +610,74 @@ export async function selectStampAccessRole(
   pinToken: string,
   team: StampAccessMember
 ): Promise<StampPinAuthResponse> {
-  const res = await fetch("/api/stamp/verify-pin", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pinToken, team }),
-  });
-  const data = await parseJsonSafe(res);
-  if (!res.ok || !data?.success || !data?.token) {
-    throw new Error(data?.error || "Gagal memilih akses panel.");
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/verify-pin",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pinToken, team }),
+      cache: "no-store",
+    },
+    "verify-pin-role"
+  );
+  const authToken = String(data?.token || data?.accessToken || "").trim();
+  if (!res.ok || !isResponseSuccess(data) || !authToken) {
+    const serverMsg = extractApiErrorMessage(data);
+    if (res.ok && isResponseSuccess(data) && !authToken) {
+      logStampApiIssue("verify-pin-role", {
+        endpoint: "/api/stamp/verify-pin",
+        status: res.status,
+        reason: "missing_session_token",
+      });
+      throw createStampApiError("Respons pelayan tidak sah. Sila cuba sebentar lagi.", {
+        status: res.status,
+        isConnectionError: true,
+      });
+    }
+    throw createStampApiError(serverMsg || "Gagal memilih akses panel.", {
+      status: res.status,
+      code: typeof data?.code === "string" ? data.code : undefined,
+      requiresPinReset: res.status === 401 || res.status === 403 || data?.code === "STAMP_SESSION_INVALID",
+    });
   }
-  return data;
+  return {
+    ...data,
+    success: true,
+    token: authToken,
+    team: data?.team || team,
+  };
 }
 
 export async function verifyStampPin(pin: string, team: StampAccessMember): Promise<StampPinAuthResponse> {
-  const res = await fetch("/api/stamp/verify-pin", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin, team }),
-  });
-  const data = await parseJsonSafe(res);
-  if (!res.ok || !data?.success || !data?.token) {
-    const err: any = new Error(data?.error || "PIN Team tidak sah.");
-    if (data?.requiresFirstRunSetup) {
-      err.requiresFirstRunSetup = true;
-    }
-    throw err;
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/verify-pin",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin, team }),
+      cache: "no-store",
+    },
+    "verify-pin"
+  );
+  const authToken = String(data?.token || data?.accessToken || "").trim();
+  if (!res.ok || !isResponseSuccess(data) || !authToken) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) ||
+        (res.status === 401 || res.status === 403 ? "PIN Team tidak sah." : "Pengesahan PIN gagal. Sila cuba sebentar lagi."),
+      {
+        status: res.status,
+        code: typeof data?.code === "string" ? data.code : undefined,
+        requiresFirstRunSetup: Boolean(data?.requiresFirstRunSetup),
+        requiresPinReset: res.status === 401 || res.status === 403,
+      }
+    );
   }
-  return data;
+  return {
+    ...data,
+    success: true,
+    token: authToken,
+    team: data?.team || team,
+  };
 }
 
 export async function tambahStamp(
@@ -381,27 +693,31 @@ export async function tambahStamp(
 ): Promise<StampMutationResult> {
   const normalizedPhone = normalizeMalaysianPhone(payload.phone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah. Contoh: 60123456789.");
+    throw createStampApiError("Format nombor telefon tidak sah. Contoh: 60123456789.");
   }
 
-  const res = await fetch("/api/stamp/tambah", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${authToken}`,
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/tambah",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({
+        ...payload,
+        phone: normalizedPhone,
+      }),
     },
-    body: JSON.stringify({
-      ...payload,
-      phone: normalizedPhone,
-    }),
-  });
+    "tambah"
+  );
 
-  const data = await parseJsonSafe(res);
   const statusStr = String(data?.status || "").toLowerCase();
 
-  if (!res.ok || statusStr === "error" || data?.success === false) {
-    throw new Error(
-      data?.message || data?.error || "Gagal menambah setem pelanggan."
+  if (!res.ok || statusStr === "error" || data?.success === false || data?.ok === false) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal menambah setem pelanggan.",
+      { status: res.status, code: typeof data?.code === "string" ? data.code : undefined }
     );
   }
 
@@ -427,27 +743,31 @@ export async function tebusStamp(
 ): Promise<StampMutationResult> {
   const normalizedPhone = normalizeMalaysianPhone(payload.phone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah.");
+    throw createStampApiError("Format nombor telefon tidak sah.");
   }
 
-  const res = await fetch("/api/stamp/tebus", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${authToken}`,
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/tebus",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({
+        ...payload,
+        phone: normalizedPhone,
+      }),
     },
-    body: JSON.stringify({
-      ...payload,
-      phone: normalizedPhone,
-    }),
-  });
+    "tebus"
+  );
 
-  const data = await parseJsonSafe(res);
   const statusStr = String(data?.status || "").toLowerCase();
 
-  if (!res.ok || statusStr === "error" || data?.success === false) {
-    throw new Error(
-      data?.message || data?.error || "Gagal menebus ganjaran setem."
+  if (!res.ok || statusStr === "error" || data?.success === false || data?.ok === false) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal menebus ganjaran setem.",
+      { status: res.status, code: typeof data?.code === "string" ? data.code : undefined }
     );
   }
 
@@ -473,27 +793,31 @@ export async function larasStamp(
 ): Promise<StampMutationResult> {
   const normalizedPhone = normalizeMalaysianPhone(payload.phone);
   if (!isValidMalaysianPhone(normalizedPhone)) {
-    throw new Error("Format nombor telefon tidak sah.");
+    throw createStampApiError("Format nombor telefon tidak sah.");
   }
 
-  const res = await fetch("/api/stamp/laras", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${authToken}`,
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/laras",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({
+        ...payload,
+        phone: normalizedPhone,
+      }),
     },
-    body: JSON.stringify({
-      ...payload,
-      phone: normalizedPhone,
-    }),
-  });
+    "laras"
+  );
 
-  const data = await parseJsonSafe(res);
   const statusStr = String(data?.status || "").toLowerCase();
 
-  if (!res.ok || statusStr === "error" || data?.success === false) {
-    throw new Error(
-      data?.message || data?.error || "Gagal melakukan pelarasan manual setem."
+  if (!res.ok || statusStr === "error" || data?.success === false || data?.ok === false) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal melakukan pelarasan manual setem.",
+      { status: res.status, code: typeof data?.code === "string" ? data.code : undefined }
     );
   }
 
@@ -510,17 +834,23 @@ export async function larasStamp(
 }
 
 export async function fetchStampSummary(authToken: string): Promise<StampSummaryResponse> {
-  const res = await fetch("/api/stamp/ringkasan", {
-    method: "GET",
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${authToken}`,
+  const { res, data } = await fetchStampJson(
+    "/api/stamp/ringkasan",
+    {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+      },
     },
-  });
+    "ringkasan"
+  );
 
-  const data = await parseJsonSafe(res);
-  if (!res.ok || data?.success === false) {
-    throw new Error(data?.error || data?.message || "Gagal memuatkan ringkasan pelanggan.");
+  if (!res.ok || data?.success === false || data?.ok === false) {
+    throw createStampApiError(
+      extractApiErrorMessage(data) || "Gagal memuatkan ringkasan pelanggan.",
+      { status: res.status, code: typeof data?.code === "string" ? data.code : undefined }
+    );
   }
 
   return {

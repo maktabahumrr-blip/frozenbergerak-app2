@@ -333,7 +333,12 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
       }
     } catch (err: any) {
       const msg = err?.message || "Sesi pengesahan PIN tamat. Sila masukkan PIN semula.";
-      if (msg.toLowerCase().includes("sesi") || msg.toLowerCase().includes("pin")) {
+      const shouldResetPin =
+        Boolean(err?.requiresPinReset) ||
+        err?.status === 401 ||
+        err?.status === 403 ||
+        err?.code === "STAMP_SESSION_INVALID";
+      if (shouldResetPin) {
         setVerifiedPinToken("");
       }
       setPinAuthError(msg);
