@@ -214,28 +214,29 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   const isDenied = permission === "denied";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-md max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div className="relative z-10 bg-white rounded-2xl w-full max-w-md my-4 max-h-[calc(100dvh-2rem)] flex flex-col shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 text-white p-5 sm:p-6 relative shrink-0">
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-4 py-3.5 relative shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-amber-300 border border-white/20 shrink-0">
-              <BellRing className="w-6 h-6 animate-bounce" />
+          <div className="flex items-center gap-3 pr-9">
+            <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-[#7FE7D6] border border-[#7FE7D6]/40 shrink-0">
+              <BellRing className="w-5 h-5 animate-bounce" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/30 uppercase tracking-wider mb-1">
-                <Sparkles className="w-3 h-3" />
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-[#E8F6FF] border border-[#7FE7D6]/40 uppercase tracking-wider mb-1">
+                <Sparkles className="w-3 h-3 text-[#7FE7D6]" />
                 FCM Web Push
               </div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white">
                 Notifikasi &amp; Promosi
               </h2>
             </div>
@@ -243,7 +244,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+        <div className="px-4 py-3.5 space-y-3 overflow-y-auto overscroll-contain bg-[#E8F6FF]/40 flex-1 min-h-0">
           {/* iOS Safari Add to Home Screen Guide */}
           {showIosGuide && (
             <div className="p-3.5 bg-sky-50 border border-sky-200 rounded-2xl text-xs text-sky-900 space-y-1.5">
@@ -356,7 +357,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                     type="button"
                     onClick={handleSubscribe}
                     disabled={loading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0B3D91] hover:bg-[#093278] text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                   >
                     <Bell className="w-4 h-4" />
                     <span>{loading ? "Sedang Memproses..." : "Aktifkan Push Notification Sekarang"}</span>
@@ -387,16 +388,16 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               </div>
 
               {/* Periodic Promo Trigger Section (Uses NotiSolat sheet + offline fallback behind the scenes) */}
-              <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
+              <div className="px-4 py-3.5 bg-white border border-slate-200 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
-                      <Sparkles className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/30 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4 text-[#3BA7F2]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                      <div className="text-xs font-extrabold text-[#0B3D91] flex items-center gap-1.5 flex-wrap">
                         <span>Notifikasi Promosi Berkala</span>
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/70 text-amber-900">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F6FF] text-[#0B3D91] border border-[#3BA7F2]/30">
                           Offline Sedia
                         </span>
                       </div>
@@ -411,7 +412,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                     onClick={handleToggleSolat}
                     className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer shrink-0 ${
                       notiSolatEnabled
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-[#0B3D91] text-white"
                         : "bg-slate-200 text-slate-600"
                     }`}
                   >
@@ -424,7 +425,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                     type="button"
                     onClick={handleTestSolatNotification}
                     disabled={solatTesting}
-                    className="flex-1 py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60 cursor-pointer"
+                    className="flex-1 py-2.5 px-3 bg-[#3BA7F2] hover:bg-[#0B3D91] text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                   >
                     <BellRing className="w-3.5 h-3.5" />
                     <span>{solatTesting ? "Menguji..." : "Uji Notifikasi Promosi"}</span>
@@ -434,7 +435,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                     onClick={handleSyncSolat}
                     disabled={solatSyncing}
                     title="Kemas kini variasi mesej promosi dari Google Sheet"
-                    className="py-2 px-3 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer"
+                    className="py-2.5 px-3 bg-white hover:bg-[#E8F6FF] text-[#0B3D91] border border-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98]"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${solatSyncing ? "animate-spin" : ""}`} />
                   </button>

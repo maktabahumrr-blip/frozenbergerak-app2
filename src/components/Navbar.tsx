@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const teamModal = isTeamMenuOpen ? (
     <div
-      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="navbar-team-wa-title"
@@ -68,18 +68,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         onClick={() => setIsTeamMenuOpen(false)}
       />
 
-      <div className="relative z-10 w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#3BA7F2]/25 overflow-hidden">
+      <div className="relative z-10 w-full sm:max-w-sm my-4 max-h-[calc(100dvh-2rem)] bg-white rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-5 py-4 bg-[#0B3D91] text-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#7FE7D6]/20 flex items-center justify-center shrink-0">
+        <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-white/15 border border-[#7FE7D6]/40 flex items-center justify-center shrink-0">
               <MessageCircle className="w-5 h-5 fill-current text-[#7FE7D6]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 id="navbar-team-wa-title" className="text-sm sm:text-base font-extrabold leading-tight">
                 Hubungi Team WhatsApp
               </h3>
-              <p className="text-[11px] text-[#E8F6FF]/85 mt-0.5">
+              <p className="text-[11px] text-[#E8F6FF]/90 mt-0.5">
                 Pilih ahli team kami untuk terus chat di WhatsApp
               </p>
             </div>
@@ -88,14 +88,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={() => setIsTeamMenuOpen(false)}
             aria-label="Tutup pilihan WhatsApp team"
-            className="p-1.5 rounded-full text-[#E8F6FF] hover:text-white hover:bg-white/15 transition-colors cursor-pointer active:scale-[0.98]"
+            className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Team Member List */}
-        <div className="p-4 pb-6 space-y-2.5 bg-[#E8F6FF]/60">
+        <div className="px-4 py-3.5 space-y-3 bg-[#E8F6FF]/45 overflow-y-auto overscroll-contain">
           {TEAM_WHATSAPP_CONTACTS.map((member) => (
             <a
               key={member.id}
@@ -104,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setIsTeamMenuOpen(false)}
-              className="w-full p-3.5 bg-white hover:bg-[#E8F6FF]/80 border border-[#3BA7F2]/20 hover:border-[#3BA7F2] rounded-2xl flex items-center justify-between gap-3 shadow-xs transition-all group active:scale-[0.98]"
+              className="w-full px-4 py-3.5 bg-white hover:bg-[#E8F6FF]/80 border border-slate-200 hover:border-[#3BA7F2] rounded-2xl flex items-center justify-between gap-3 shadow-2xs transition-all group active:scale-[0.98]"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-[#E8F6FF] text-[#0B3D91] font-extrabold text-sm flex items-center justify-center shrink-0 group-hover:bg-[#0B3D91] group-hover:text-white transition-colors">
@@ -114,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="text-sm font-extrabold text-[#0F2744] group-hover:text-[#0B3D91] transition-colors">
                     {member.name}
                   </div>
-                  <div className="text-xs font-mono font-semibold text-slate-500 mt-0.5">
+                  <div className="text-xs font-mono font-semibold text-slate-500 mt-0.5 tabular-nums">
                     +{member.phone}
                   </div>
                 </div>

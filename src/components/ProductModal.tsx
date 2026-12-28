@@ -110,21 +110,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto">
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={onClose} />
 
       {/* Modal Container */}
       <div
         id={`modal-product-${product?.id || "item"}`}
-        className="relative bg-white w-full max-w-2xl rounded-3xl overflow-y-auto md:overflow-hidden shadow-2xl z-10 max-h-[90vh] flex flex-col md:flex-row border border-slate-200 overscroll-contain"
+        className="relative bg-white w-full max-w-2xl my-4 rounded-2xl overflow-y-auto md:overflow-hidden shadow-[0_16px_48px_rgba(11,61,145,0.18)] z-10 max-h-[calc(100dvh-2rem)] flex flex-col md:flex-row border border-[#3BA7F2]/25 overscroll-contain"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup"
-          className="absolute top-3.5 right-3.5 z-30 bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 rounded-full p-2 shadow-md transition-all"
+          className="absolute top-3 right-3 z-30 bg-white/95 hover:bg-white text-[#0B3D91] border border-[#3BA7F2]/25 rounded-xl p-2 shadow-sm transition-all cursor-pointer active:scale-[0.98]"
         >
           <X className="w-5 h-5" />
         </button>
@@ -260,8 +260,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         {/* Details & Action Column */}
-        <div className="w-full md:w-1/2 p-5 sm:p-6 pb-7 flex flex-col justify-between md:overflow-y-auto md:max-h-[88vh] overscroll-contain">
-          <div className="space-y-4">
+        <div className="w-full md:w-1/2 px-4 py-3.5 sm:p-5 pb-6 flex flex-col justify-between md:overflow-y-auto md:max-h-[calc(100dvh-2rem)] overscroll-contain">
+          <div className="space-y-3">
             {/* Header info */}
             <div>
               <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -288,26 +288,28 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* Price & Unit (Hidden for random/seasonal packages) */}
             {!isPriceHidden ? (
-              <div className="flex items-baseline gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                {hasPromo && product?.originalPrice ? (
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-extrabold text-red-600">
+              <div className="flex items-baseline justify-between gap-3 bg-[#E8F6FF]/55 px-4 py-3 rounded-2xl border border-[#3BA7F2]/20">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  {hasPromo && product?.originalPrice ? (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-extrabold text-rose-600 whitespace-nowrap tabular-nums shrink-0">
+                        {formatCurrency(product?.price)}
+                      </span>
+                      <span className="text-sm text-slate-400 line-through font-semibold whitespace-nowrap tabular-nums shrink-0">
+                        {formatCurrency(product?.originalPrice)}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-2xl font-extrabold text-[#0B3D91] whitespace-nowrap tabular-nums shrink-0">
                       {formatCurrency(product?.price)}
                     </span>
-                    <span className="text-sm text-slate-400 line-through font-semibold">
-                      {formatCurrency(product?.originalPrice)}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-2xl font-extrabold text-blue-600">
-                    {formatCurrency(product?.price)}
+                  )}
+                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+                    / {product?.unit || "1 pek"}
                   </span>
-                )}
-                <span className="text-xs text-slate-500 font-medium">
-                  / {product?.unit || "1 pek"}
-                </span>
+                </div>
                 {product?.weight && (
-                  <span className="ml-auto text-xs bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-slate-600 font-semibold">
+                  <span className="text-xs bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-slate-600 font-semibold whitespace-nowrap shrink-0">
                     {product?.weight}
                   </span>
                 )}
@@ -344,15 +346,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* Quantity Selector */}
             <div className="pt-2">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-700">Pilih Kuantiti:</span>
+              <div className="flex items-baseline justify-between gap-3 mb-2">
+                <span className="text-xs font-bold text-[#0B3D91]">Pilih Kuantiti:</span>
                 {!isPriceHidden ? (
-                  <span className="text-xs text-slate-500 font-medium">
-                    Jumlah: <strong className="text-slate-900">{formatCurrency(total)}</strong>
+                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap tabular-nums shrink-0">
+                    Jumlah: <strong className="text-[#0B3D91]">{formatCurrency(total)}</strong>
                   </span>
                 ) : (
-                  <span className="text-xs text-slate-500 font-medium">
-                    Kuantiti: <strong className="text-slate-900">{quantity} pek</strong>
+                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap tabular-nums shrink-0">
+                    Kuantiti: <strong className="text-[#0B3D91]">{quantity} pek</strong>
                   </span>
                 )}
               </div>
@@ -412,9 +414,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </button>
 
             {/* Tarikh Pilihan */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
-              <label htmlFor={`modal-date-${product?.id || "item"}`} className="text-[13px] font-bold text-slate-800 flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4 text-blue-600" />
+            <div className="bg-[#E8F6FF]/45 border border-[#3BA7F2]/25 rounded-2xl px-4 py-3.5 space-y-2">
+              <label htmlFor={`modal-date-${product?.id || "item"}`} className="text-[13px] font-bold text-[#0B3D91] flex items-center gap-1.5">
+                <CalendarDays className="w-4 h-4 text-[#3BA7F2]" />
                 <span>Tarikh Rancangan Penghantaran:</span>
               </label>
               <input
@@ -423,7 +425,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 min={todayIso}
                 value={plannedDate}
                 onChange={(e) => setPlannedDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
               />
             </div>
 
@@ -441,15 +443,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             />
 
             {/* Kaedah & Maklumat Pelanggan (Standardized WhatsApp details) */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
-              <div className="grid grid-cols-2 gap-1.5">
+            <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 space-y-3">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setDeliveryType("penghantaran")}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                     deliveryType === "penghantaran"
-                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      ? "bg-[#0B3D91] text-white shadow-xs"
+                      : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                   }`}
                 >
                   <Truck className="w-3.5 h-3.5" />
@@ -458,10 +460,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeliveryType("ambil_sendiri")}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                     deliveryType === "ambil_sendiri"
-                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      ? "bg-[#0B3D91] text-white shadow-xs"
+                      : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                   }`}
                 >
                   <Store className="w-3.5 h-3.5" />
@@ -469,74 +471,74 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="relative">
-                  <User className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <User className="w-3.5 h-3.5 text-[#3BA7F2] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Nama anda (pilihan)"
                     aria-label="Nama pelanggan"
-                    className="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
                   />
                 </div>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Phone className="w-3.5 h-3.5 text-[#3BA7F2] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="No. telefon (pilihan)"
                     aria-label="No. telefon pelanggan"
-                    className="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
                   />
                 </div>
               </div>
 
               {deliveryType === "penghantaran" && (
                 <div className="relative">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <MapPin className="w-3.5 h-3.5 text-[#3BA7F2] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Alamat penghantaran (pilihan)"
                     aria-label="Alamat penghantaran"
-                    className="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
                   />
                 </div>
               )}
 
               <div className="relative">
-                <FileText className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <FileText className="w-3.5 h-3.5 text-[#3BA7F2] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Nota tambahan (pilihan)"
                   aria-label="Nota tambahan"
-                  className="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
                 />
               </div>
             </div>
 
             {/* Separated Price Note */}
             {!isPriceHidden ? (
-              <div className="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 flex items-center justify-between">
-                <span>Subtotal Produk: <strong>{formatCurrency(total)}</strong></span>
-                <span className="text-blue-700 font-semibold">+ Caj hantar berasingan</span>
+              <div className="text-xs text-slate-600 bg-[#E8F6FF]/60 rounded-xl px-4 py-2.5 border border-[#3BA7F2]/25 flex items-baseline justify-between gap-3">
+                <span className="whitespace-nowrap tabular-nums shrink-0">Subtotal Produk: <strong className="text-[#0B3D91]">{formatCurrency(total)}</strong></span>
+                <span className="text-[#0B3D91] font-semibold whitespace-nowrap shrink-0">+ Caj hantar berasingan</span>
               </div>
             ) : (
-              <div className="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 flex items-center justify-between">
+              <div className="text-xs text-slate-600 bg-[#E8F6FF]/60 rounded-xl px-4 py-2.5 border border-[#3BA7F2]/25 flex items-baseline justify-between gap-3">
                 <span>Item pakej / random ({quantity} pek • Disahkan team)</span>
-                <span className="text-blue-700 font-semibold">+ Caj hantar berasingan</span>
+                <span className="text-[#0B3D91] font-semibold whitespace-nowrap shrink-0">+ Caj hantar berasingan</span>
               </div>
             )}
 
             {!canDirectWhatsApp ? (
-              <div className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <div className="w-full py-2.5 px-3.5 rounded-xl text-xs font-semibold bg-[#E8F6FF]/70 border border-[#3BA7F2]/30 text-[#0B3D91] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                 <span>Sila pilih Kawasan &amp; tekan nama Agen secara manual di atas untuk WhatsApp.</span>
               </div>
             ) : (
@@ -545,9 +547,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-green-600 hover:bg-green-700 text-white shadow-xs flex items-center justify-center gap-2 transition-all active:scale-95"
+                className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-[#0B3D91] hover:bg-[#093278] text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
               >
-                <MessageCircle className="w-4 h-4 fill-current" />
+                <MessageCircle className="w-4 h-4 fill-current text-[#7FE7D6]" />
                 <span>
                   {isPriceHidden
                     ? `Pesan Terus ke ${selectedAgent?.name}`

@@ -2036,15 +2036,15 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-[#3BA7F2]/25 overflow-hidden my-4 sm:my-6 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn">
+      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden my-4 max-h-[calc(100dvh-2rem)] flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white p-5 sm:p-6 relative flex-shrink-0">
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-4 py-3.5 relative flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup tetingkap"
-            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer active:scale-[0.98]"
+            className="absolute top-3.5 right-3.5 p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -2164,12 +2164,12 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
         )}
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1">
+        <div className="px-4 py-3.5 overflow-y-auto flex-1 min-h-0 overscroll-contain bg-[#E8F6FF]/30">
           {!currentUser ? (
             /* =========================================================================
                AUTH GATE
                ========================================================================= */
-            <div className="space-y-5 py-2">
+            <div className="space-y-3 py-1">
               <div className="text-center space-y-2">
                 <div className="w-12 h-12 rounded-2xl bg-[#E8F6FF] text-[#0B3D91] flex items-center justify-center mx-auto shadow-xs border border-[#3BA7F2]/30">
                   <Flame className="w-6 h-6 fill-[#7FE7D6] text-[#0B3D91]" />
@@ -2265,7 +2265,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         value={fullNameInput}
                         onChange={(e) => setFullNameInput(e.target.value)}
                         placeholder="Contoh: Nazihah / Team Frozen 2"
-                        className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                         required
                       />
                     </div>
@@ -2278,7 +2278,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                       value={googleEmailInput}
                       onChange={(e) => setGoogleEmailInput(e.target.value)}
                       placeholder="Masukkan alamat email anda..."
-                      className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                       autoFocus={authMode !== "signup"}
                       required
                     />
@@ -2312,7 +2312,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={passwordInput}
                           onChange={(e) => setPasswordInput(e.target.value)}
                           placeholder="Masukkan kata laluan..."
-                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
+                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none pr-11 transition-all"
                           required
                         />
                         <button
@@ -2342,7 +2342,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={confirmPasswordInput}
                           onChange={(e) => setConfirmPasswordInput(e.target.value)}
                           placeholder="Sahkan semula kata laluan..."
-                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
+                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none pr-11 transition-all"
                           required
                         />
                         <button
@@ -2679,7 +2679,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                               setDate(formatDateMalay(e.target.value));
                             }
                           }}
-                          className="w-full px-3.5 py-3 bg-white border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none cursor-pointer transition-all"
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none cursor-pointer transition-all"
                           title="Pilih tarikh dari kalendar"
                         />
                       </div>
@@ -2689,7 +2689,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                           value={date}
                           onChange={(e) => setDate(e.target.value)}
                           placeholder="cth: Khamis, 19 November 2026"
-                          className="w-full pl-10 pr-3.5 py-3 bg-white border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-[#0B3D91] placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                          className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-[#0B3D91] placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                           required
                         />
                         <Calendar className="w-4 h-4 text-[#3BA7F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -2816,7 +2816,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         value={areaFilterQuery}
                         onChange={(e) => setAreaFilterQuery(e.target.value)}
                         placeholder="Tapis kawasan dengan pantas (pilihan)..."
-                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#3BA7F2]/30 rounded-xl text-sm font-medium text-slate-800 placeholder:text-[13px] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder:text-[13px] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                       />
                     </div>
 
@@ -2905,7 +2905,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                                 }
                               }}
                               placeholder="Taip nama kawasan baru (cth: Rawang, Selangor)..."
-                              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#E8F6FF]/40 focus:bg-white border border-[#3BA7F2]/30 focus:border-[#3BA7F2] rounded-xl text-sm font-medium text-slate-900 placeholder:text-[13px] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                              className="w-full min-h-[44px] px-3.5 py-2.5 bg-white border border-slate-200 focus:border-[#3BA7F2] rounded-xl text-sm font-medium text-slate-900 placeholder:text-[13px] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                             />
                           </div>
 
@@ -3330,7 +3330,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newAdminEmail}
                     onChange={(e) => setNewAdminEmail(e.target.value)}
                     placeholder="tambah.admin@gmail.com"
-                    className="flex-1 px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                    className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                   />
                   <button
                     type="button"
@@ -3404,7 +3404,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newTeamEmail}
                     onChange={(e) => setNewTeamEmail(e.target.value)}
                     placeholder="ahli.pasukan@gmail.com"
-                    className="flex-1 px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                    className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                   />
                   <button
                     type="button"
@@ -3500,7 +3500,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={currentPasswordInput}
                     onChange={(e) => setCurrentPasswordInput(e.target.value)}
                     placeholder="Masukkan kata laluan semasa..."
-                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none pr-11 transition-all"
                   />
                   <button
                     type="button"
@@ -3526,7 +3526,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
                     placeholder="Masukkan kata laluan baharu..."
-                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none pr-11 transition-all"
                     required
                   />
                   <button
@@ -3549,7 +3549,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                     value={confirmNewPasswordInput}
                     onChange={(e) => setConfirmNewPasswordInput(e.target.value)}
                     placeholder="Ulang semula kata laluan baharu..."
-                    className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none pr-11 transition-all"
+                    className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-slate-800 placeholder:text-[13px] placeholder:font-normal focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none pr-11 transition-all"
                     required
                   />
                   <button

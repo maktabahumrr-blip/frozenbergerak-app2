@@ -65,26 +65,28 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
 
   const modals = isModalOpen ? (
     <div
-      className="fixed inset-0 z-[999] bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[999] bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fadeIn"
       role="dialog"
       aria-modal="true"
       aria-labelledby="manual-install-guide-title"
     >
       <div className="fixed inset-0" onClick={closeGuide} />
-      <div className="relative z-10 bg-white text-slate-800 rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 border border-slate-200 animate-fadeIn">
+      <div className="relative z-10 bg-white text-slate-800 rounded-2xl max-w-sm w-full my-4 max-h-[calc(100dvh-2rem)] shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/logo.png"
-              alt="Logo FrozenBergerak"
-              className="w-9 h-9 object-contain shrink-0"
-            />
-            <div>
-              <h3 id="manual-install-guide-title" className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">
+        <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+              <img
+                src="/logo.png"
+                alt="Logo FrozenBergerak"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <h3 id="manual-install-guide-title" className="font-extrabold text-white text-sm sm:text-base leading-tight">
                 Panduan Pasang Aplikasi
               </h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-[#E8F6FF]/90 mt-0.5">
                 Tambah FrozenBergerak ke Skrin Utama
               </p>
             </div>
@@ -93,120 +95,126 @@ export const InstallPwaBanner: React.FC<InstallPwaBannerProps> = ({
             type="button"
             onClick={closeGuide}
             aria-label="Tutup panduan pasang aplikasi"
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"
+            className="text-white/80 hover:text-white p-2 rounded-xl hover:bg-white/15 cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Device Tabs: Android/Chrome vs iPhone/Safari */}
-        <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setActiveTab("browser")}
-            className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              activeTab === "browser"
-                ? "bg-white text-blue-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Android / Chrome
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("ios")}
-            className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              activeTab === "ios"
-                ? "bg-white text-blue-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            iPhone / Safari
-          </button>
+        {/* Body */}
+        <div className="px-4 py-3.5 space-y-3 bg-[#E8F6FF]/45 overflow-y-auto overscroll-contain flex-1 min-h-0">
+          {/* Device Tabs: Android/Chrome vs iPhone/Safari */}
+          <div className="grid grid-cols-2 gap-1 bg-[#E8F6FF] border border-[#3BA7F2]/25 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActiveTab("browser")}
+              className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
+                activeTab === "browser"
+                  ? "bg-[#0B3D91] text-white shadow-xs"
+                  : "text-[#0B3D91] hover:bg-white/70"
+              }`}
+            >
+              Android / Chrome
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("ios")}
+              className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
+                activeTab === "ios"
+                  ? "bg-[#0B3D91] text-white shadow-xs"
+                  : "text-[#0B3D91] hover:bg-white/70"
+              }`}
+            >
+              iPhone / Safari
+            </button>
+          </div>
+
+          {/* Optional 1-Click Direct Prompt if supported by current browser */}
+          {isInstallable && onNativeInstall && (
+            <button
+              type="button"
+              onClick={() => {
+                void handleTryNativePrompt();
+              }}
+              className="w-full py-2.5 px-3 bg-[#3BA7F2] hover:bg-[#0B3D91] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all active:scale-[0.98] cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Pasang Terus Sekarang (1-Klik)</span>
+            </button>
+          )}
+
+          {/* Step-by-Step Instructions */}
+          {activeTab === "browser" ? (
+            <div className="space-y-3 bg-white px-4 py-3.5 rounded-2xl border border-slate-200 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  1
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Pastikan anda membuka laman ini menggunakan pelayar <strong>Google Chrome</strong> atau <strong>Edge</strong> (jika dibuka dari pautan WhatsApp, tekan <strong className="inline-flex items-center gap-0.5 text-[#0B3D91]"><ExternalLink className="w-3 h-3 inline" /> Buka di Chrome</strong> dahulu).
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  2
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Tekan ikon menu <strong className="text-[#0B3D91] inline-flex items-center gap-0.5"><MoreVertical className="w-3.5 h-3.5 inline" /> (3 titik)</strong> di penjuru atas kanan pelayar.
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  3
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Pilih <strong className="text-[#0B3D91]">&quot;Add to Home screen&quot;</strong> atau <strong className="text-[#0B3D91]">&quot;Install app&quot;</strong> (Pasang aplikasi), kemudian tekan <strong>&quot;Install / Add&quot;</strong>.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 bg-white px-4 py-3.5 rounded-2xl border border-slate-200 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  1
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Buka laman ini menggunakan pelayar <strong>Safari</strong> di iPhone atau iPad anda.
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  2
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Tekan butang <strong className="text-[#0B3D91] inline-flex items-center gap-1"><Share className="w-3.5 h-3.5 inline" /> Kongsi (Share)</strong> di bahagian bawah atau atas skrin.
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-[#0B3D91] text-[#7FE7D6] flex items-center justify-center font-bold shrink-0">
+                  3
+                </div>
+                <p className="pt-0.5 text-slate-700 leading-relaxed">
+                  Tatal ke bawah, pilih <strong className="text-[#0B3D91] inline-flex items-center gap-1"><PlusSquare className="w-3.5 h-3.5 inline" /> &quot;Add to Home Screen&quot;</strong> dan tekan <strong>&quot;Add&quot;</strong> di penjuru atas kanan!
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Optional 1-Click Direct Prompt if supported by current browser */}
-        {isInstallable && onNativeInstall && (
+        {/* Footer */}
+        <div className="px-4 py-3.5 bg-white border-t border-[#3BA7F2]/20 shrink-0">
           <button
             type="button"
-            onClick={() => {
-              void handleTryNativePrompt();
-            }}
-            className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer"
+            onClick={closeGuide}
+            className="w-full py-3 bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] text-white rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
           >
-            <Download className="w-4 h-4" />
-            <span>Pasang Terus Sekarang (1-Klik)</span>
+            Faham &amp; Tutup
           </button>
-        )}
-
-        {/* Step-by-Step Instructions */}
-        {activeTab === "browser" ? (
-          <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                1
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Pastikan anda membuka laman ini menggunakan pelayar <strong>Google Chrome</strong> atau <strong>Edge</strong> (jika dibuka dari pautan WhatsApp, tekan <strong className="inline-flex items-center gap-0.5 text-blue-600"><ExternalLink className="w-3 h-3 inline" /> Buka di Chrome</strong> dahulu).
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                2
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Tekan ikon menu <strong className="text-blue-600 inline-flex items-center gap-0.5"><MoreVertical className="w-3.5 h-3.5 inline" /> (3 titik)</strong> di penjuru atas kanan pelayar.
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                3
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Pilih <strong className="text-blue-600">&quot;Add to Home screen&quot;</strong> atau <strong className="text-blue-600">&quot;Install app&quot;</strong> (Pasang aplikasi), kemudian tekan <strong>&quot;Install / Add&quot;</strong>.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                1
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Buka laman ini menggunakan pelayar <strong>Safari</strong> di iPhone atau iPad anda.
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                2
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Tekan butang <strong className="text-blue-600 inline-flex items-center gap-1"><Share className="w-3.5 h-3.5 inline" /> Kongsi (Share)</strong> di bahagian bawah atau atas skrin.
-              </p>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                3
-              </div>
-              <p className="pt-0.5 text-slate-700 leading-relaxed">
-                Tatal ke bawah, pilih <strong className="text-blue-600 inline-flex items-center gap-1"><PlusSquare className="w-3.5 h-3.5 inline" /> &quot;Add to Home Screen&quot;</strong> dan tekan <strong>&quot;Add&quot;</strong> di penjuru atas kanan!
-              </p>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={closeGuide}
-          className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer"
-        >
-          Faham &amp; Tutup
-        </button>
+        </div>
       </div>
     </div>
   ) : null;

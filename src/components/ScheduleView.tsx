@@ -850,19 +850,19 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       {/* Compact WhatsApp Team Member Picker Modal */}
       {whatsappPicker && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/55 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn"
           onClick={() => setWhatsappPicker(null)}
         >
           <div
-            className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+            className="bg-white w-full sm:max-w-sm my-4 max-h-[calc(100dvh-2rem)] rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-5 py-4 flex items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
-                <h3 className="font-bold text-base tracking-tight">
+                <h3 className="font-extrabold text-base tracking-tight">
                   Pilih Ahli untuk WhatsApp
                 </h3>
-                <p className="text-xs text-[#E8F6FF] truncate mt-0.5">
+                <p className="text-xs text-[#E8F6FF]/90 truncate mt-0.5">
                   {whatsappPicker.item.date}
                   {whatsappPicker.resolvedTeamName ? ` • ${whatsappPicker.resolvedTeamName}` : ""}
                 </p>
@@ -870,16 +870,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <button
                 type="button"
                 onClick={() => setWhatsappPicker(null)}
-                className="p-1.5 rounded-full text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+                className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
                 aria-label="Tutup pilihan WhatsApp"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-3">
-              <div className="p-3 bg-[#E8F6FF]/60 border border-[#3BA7F2]/25 rounded-xl text-xs text-slate-700 leading-relaxed">
-                <span className="block text-[10px] font-bold uppercase text-[#0B3D91]/60 tracking-wider mb-1">
+            <div className="px-4 py-3.5 space-y-3 bg-[#E8F6FF]/45 overflow-y-auto overscroll-contain">
+              <div className="px-4 py-3.5 bg-white border border-slate-200 rounded-2xl text-xs text-slate-700 leading-relaxed">
+                <span className="block text-[10px] font-bold uppercase text-[#0B3D91]/70 tracking-wider mb-1">
                   Laluan Jadual Dipilih
                 </span>
                 <span className="font-semibold text-[#0F2744]">

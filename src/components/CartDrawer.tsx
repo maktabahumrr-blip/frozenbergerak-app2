@@ -136,25 +136,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col h-full">
-          {/* Drawer Header */}
-          <div className="p-4 sm:p-5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white shrink-0 space-y-4">
+      <div className="relative z-10 w-full max-w-md my-4 max-h-[calc(100dvh-2rem)] bg-white rounded-2xl border border-[#3BA7F2]/25 shadow-[0_16px_48px_rgba(11,61,145,0.18)] flex flex-col overflow-hidden animate-fadeIn">
+          {/* Modal Header */}
+          <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white shrink-0 space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-white/15 border border-[#7FE7D6]/40 flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-5 h-5 text-[#7FE7D6]" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-base leading-tight">Senarai Pesanan Anda</h3>
-                  <p className="text-[13px] text-[#E8F6FF]/90 mt-0.5">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base leading-tight truncate">Senarai Pesanan Anda</h3>
+                  <p className="text-[13px] text-[#E8F6FF]/90 mt-0.5 tabular-nums">
                     {totalItemCount} pek dipilih • Langkah {step} / 5
                   </p>
                 </div>
@@ -162,7 +161,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer active:scale-[0.98]"
+                className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer active:scale-[0.98] shrink-0"
                 aria-label="Tutup Troli"
               >
                 <X className="w-5 h-5" />
@@ -219,8 +218,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             )}
           </div>
 
-          {/* Drawer Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-[#E8F6FF]/45">
+          {/* Modal Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-3 bg-[#E8F6FF]/45">
             {safeItems.length === 0 ? (
               <div className="text-center py-12 space-y-3 bg-white rounded-2xl p-6 border border-[#3BA7F2]/20 shadow-xs">
                 <div className="w-14 h-14 rounded-2xl bg-[#E8F6FF] text-[#3BA7F2] mx-auto flex items-center justify-center">
@@ -270,7 +269,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       return (
                         <div
                           key={pId}
-                          className="flex gap-3 p-3.5 rounded-2xl bg-white border border-[#3BA7F2]/20 items-center justify-between shadow-2xs"
+                          className="flex gap-3 px-4 py-3.5 rounded-2xl bg-white border border-slate-200 items-center justify-between shadow-2xs"
                         >
                           <img
                             src={formatImageUrl(p?.cookedImageUrl || p?.imageUrl || p?.packagingImageUrl, p?.category, p?.name, "thumb")}
@@ -289,10 +288,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             </h4>
                             {!itemHidePrice ? (
                               <>
-                                <p className="text-[13px] text-slate-500">
+                                <p className="text-[13px] text-slate-500 tabular-nums whitespace-nowrap">
                                   {formatCurrency(itemPrice)} / {p?.unit || "1 pek"}
                                 </p>
-                                <p className="text-[13px] font-bold text-[#0B3D91] mt-0.5">
+                                <p className="text-[13px] font-bold text-[#0B3D91] mt-0.5 tabular-nums whitespace-nowrap">
                                   Subtotal: {formatCurrency(itemPrice * itemQty)}
                                 </p>
                               </>
@@ -343,7 +342,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* LANGKAH 2: MAKLUMAT PELANGGAN & PILIHAN KAWASAN           */}
                 {/* ========================================================= */}
                 {step === 2 && (
-                  <div className="space-y-4 animate-fadeIn">
+                  <div className="space-y-3 animate-fadeIn">
                     <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 2: Maklumat Pelanggan &amp; Kawasan
                     </div>
@@ -360,7 +359,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       idPrefix="cart-step2"
                     />
 
-                    <div className="p-4 sm:p-5 bg-white border border-[#3BA7F2]/25 rounded-2xl shadow-2xs space-y-4">
+                    <div className="px-4 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3">
                       <div>
                         <label className="block text-[13px] font-bold text-[#0B3D91] mb-2">
                           Kaedah Pesanan:
@@ -403,7 +402,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.name}
                           onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
                           placeholder="cth. Ahmad Faris"
-                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 transition-all"
                         />
                       </div>
 
@@ -417,7 +416,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.phone}
                           onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                           placeholder="cth. 012-3456789"
-                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 transition-all"
                         />
                       </div>
 
@@ -432,7 +431,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             value={customer.address}
                             onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                             placeholder="cth. No 25, Jalan Kemboja 4, Seksyen 7, Shah Alam"
-                            className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
+                            className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 transition-all"
                           />
                         </div>
                       )}
@@ -447,7 +446,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           value={customer.notes}
                           onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
                           placeholder="cth. Hantar selepas jam 2 petang"
-                          className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 transition-all"
                         />
                       </div>
                     </div>
@@ -458,12 +457,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* LANGKAH 3: PEMILIHAN TARIKH & NOTA OPERASI                */}
                 {/* ========================================================= */}
                 {step === 3 && (
-                  <div className="space-y-4 animate-fadeIn">
+                  <div className="space-y-3 animate-fadeIn">
                     <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 3: Tarikh Pilihan &amp; Nota Operasi
                     </div>
 
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 shadow-2xs space-y-3.5">
+                    <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <label htmlFor="cart-planned-date" className="text-sm font-bold text-[#0B3D91] flex items-center gap-1.5">
                           <CalendarDays className="w-4 h-4 text-[#3BA7F2]" />
@@ -499,18 +498,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           setPlannedDate(e.target.value);
                           setCustomer((prev) => ({ ...prev, plannedDate: e.target.value }));
                         }}
-                        className="w-full px-4 py-3 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-base font-bold text-[#0B3D91] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-base font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                       />
 
                       {plannedDate && (
-                        <div className="p-3 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl text-[13px] text-[#0B3D91] font-semibold">
+                        <div className="px-3.5 py-2.5 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl text-[13px] text-[#0B3D91] font-semibold">
                           Tarikh Rancangan: <strong>{formatIsoDateMalay(plannedDate)}</strong>
                         </div>
                       )}
                     </div>
 
                     {/* Nota Operasi Wajib */}
-                    <div className="p-4 rounded-2xl bg-[#E8F6FF]/85 border border-[#3BA7F2]/30 border-l-4 border-l-[#3BA7F2] space-y-2 text-[13px] text-[#0B3D91] leading-relaxed">
+                    <div className="px-4 py-3.5 rounded-2xl bg-[#E8F6FF]/85 border border-[#3BA7F2]/30 border-l-4 border-l-[#3BA7F2] space-y-2 text-[13px] text-[#0B3D91] leading-relaxed">
                       <div className="font-bold text-[#0B3D91] flex items-center gap-1.5">
                         <Info className="w-4 h-4 text-[#3BA7F2] shrink-0" />
                         <span>Nota Operasi FrozenBergerak:</span>
@@ -554,40 +553,40 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {/* LANGKAH 5: RINGKASAN & HANTAR KE WHATSAPP                 */}
                 {/* ========================================================= */}
                 {step === 5 && (
-                  <div className="space-y-4 animate-fadeIn">
+                  <div className="space-y-3 animate-fadeIn">
                     <div className="text-sm font-bold text-[#0B3D91] border-b border-[#3BA7F2]/20 pb-2">
                       Langkah 5: Semakan Akhir &amp; Hantar ke WhatsApp
                     </div>
 
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#3BA7F2]/25 shadow-2xs space-y-3 text-sm">
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
+                    <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-3 text-sm">
+                      <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Tarikh Pilihan:</span>
                         <span className="font-bold text-slate-900 text-right">
                           {plannedDate ? formatIsoDateMalay(plannedDate) : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
+                      <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Kawasan:</span>
                         <span className="font-bold text-slate-900 text-right max-w-[60%] break-words">
                           {selectedArea ? selectedArea.name : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
+                      <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Agen Bertugas:</span>
                         <span className="font-bold text-[#0B3D91] text-right">
                           {selectedAgent ? `${selectedAgent.name} (+${selectedAgent.phone})` : "Belum dipilih"}
                         </span>
                       </div>
-                      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#3BA7F2]/15">
+                      <div className="flex items-baseline justify-between gap-3 pb-2.5 border-b border-[#3BA7F2]/15">
                         <span className="text-slate-500">Jumlah Item:</span>
-                        <span className="font-bold text-slate-900">{totalItemCount} pek ({safeItems.length} jenis)</span>
+                        <span className="font-bold text-slate-900 whitespace-nowrap tabular-nums shrink-0">{totalItemCount} pek ({safeItems.length} jenis)</span>
                       </div>
 
                       {/* Separated Prices */}
-                      <div className="bg-[#E8F6FF]/60 p-3.5 rounded-xl border border-[#3BA7F2]/20 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="bg-[#E8F6FF]/60 px-4 py-3.5 rounded-xl border border-[#3BA7F2]/20 space-y-2">
+                        <div className="flex items-baseline justify-between gap-3">
                           <span className="text-[13px] font-semibold text-slate-600">Jumlah Belian Produk (Subtotal):</span>
-                          <span className="text-base font-black text-[#0B3D91]">
+                          <span className="text-base font-black text-[#0B3D91] whitespace-nowrap tabular-nums shrink-0">
                             {allItemsHiddenPrice
                               ? "Item pakej / random"
                               : hasHiddenPriceItems
@@ -595,9 +594,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               : formatCurrency(productSubtotal)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between gap-2 border-t border-[#3BA7F2]/20 pt-2">
+                        <div className="flex items-baseline justify-between gap-3 border-t border-[#3BA7F2]/20 pt-2">
                           <span className="text-[13px] font-semibold text-slate-600">Caj Penghantaran:</span>
-                          <span className="text-[13px] font-bold text-[#0B3D91]">Berasingan (disahkan agen)</span>
+                          <span className="text-[13px] font-bold text-[#0B3D91] whitespace-nowrap shrink-0">Berasingan (disahkan agen)</span>
                         </div>
                       </div>
                     </div>
@@ -626,14 +625,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             )}
           </div>
 
-          {/* Drawer Footer */}
+          {/* Modal Footer */}
           {safeItems.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-[#3BA7F2]/20 bg-white space-y-3.5 shadow-[0_-4px_20px_rgba(11,61,145,0.06)] shrink-0">
+            <div className="px-4 py-3.5 border-t border-[#3BA7F2]/20 bg-white space-y-3 shadow-[0_-4px_20px_rgba(11,61,145,0.06)] shrink-0">
               {/* Separated Pricing Summary */}
-              <div className="p-3.5 rounded-xl bg-[#E8F6FF]/55 border border-[#3BA7F2]/20 space-y-1">
-                <div className="flex items-baseline justify-between gap-2">
+              <div className="px-4 py-3.5 rounded-xl bg-[#E8F6FF]/55 border border-[#3BA7F2]/20 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[13px] font-semibold text-slate-600">Subtotal Produk:</span>
-                  <span className="text-xl font-black text-[#0B3D91]">
+                  <span className="text-xl font-black text-[#0B3D91] whitespace-nowrap tabular-nums shrink-0">
                     {allItemsHiddenPrice
                       ? "Disahkan team"
                       : hasHiddenPriceItems
@@ -641,9 +640,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       : formatCurrency(productSubtotal)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-500">
+                <div className="flex items-baseline justify-between gap-3 text-xs text-slate-500">
                   <span>Caj Penghantaran:</span>
-                  <span className="font-semibold text-[#0B3D91]">Berasingan (ikut kawasan)</span>
+                  <span className="font-semibold text-[#0B3D91] whitespace-nowrap shrink-0">Berasingan (ikut kawasan)</span>
                 </div>
               </div>
 
@@ -703,7 +702,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
             </div>
           )}
-        </div>
       </div>
     </div>
   );

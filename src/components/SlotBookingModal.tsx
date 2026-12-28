@@ -84,16 +84,16 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[990] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/65 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-[990] flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="slot-booking-title"
     >
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#3BA7F2]/25 flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="relative z-10 w-full sm:max-w-lg my-4 bg-white rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 flex flex-col max-h-[calc(100dvh-2rem)] overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white flex items-start justify-between gap-3 shrink-0">
           <div className="space-y-0.5">
             <h3 id="slot-booking-title" className="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-2">
               <CalendarDays className="w-5 h-5 text-[#7FE7D6] shrink-0" />
@@ -114,9 +114,9 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 bg-[#E8F6FF]/40">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-3 bg-[#E8F6FF]/45">
           {/* Operational Note Banner */}
-          <div className="p-3.5 rounded-xl bg-[#E8F6FF]/60 border border-[#3BA7F2]/30 text-[13px] text-slate-700 flex items-start gap-2.5 leading-relaxed">
+          <div className="px-4 py-3.5 rounded-2xl bg-[#E8F6FF]/70 border border-[#3BA7F2]/30 text-[13px] text-slate-700 flex items-start gap-2.5 leading-relaxed">
             <Info className="w-4 h-4 text-[#0B3D91] shrink-0 mt-0.5" />
             <div>
               <strong className="flex items-center gap-1.5 font-bold text-[#0B3D91]">
@@ -128,7 +128,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
           </div>
 
           {/* 1. Tarikh Tempahan Pilihan */}
-          <div className="bg-white p-4 rounded-xl border border-[#3BA7F2]/25 shadow-2xs space-y-3">
+          <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <label htmlFor="slot-planned-date" className="text-sm font-bold text-[#0B3D91] flex items-center gap-1.5">
                 <CalendarDays className="w-4 h-4 text-[#3BA7F2] shrink-0" />
@@ -166,7 +166,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
               min={todayIso}
               value={plannedDate}
               onChange={(e) => setPlannedDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm sm:text-base font-bold text-[#0B3D91] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm sm:text-base font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
             />
             {plannedDate && (
               <div className="text-[13px] font-semibold text-[#0B3D91] bg-[#E8F6FF]/75 px-3.5 py-2 rounded-xl border border-[#3BA7F2]/25 flex items-center gap-2">
@@ -194,7 +194,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
           />
 
           {/* 3. Kaedah & Maklumat Ringkas */}
-          <div className="bg-white p-4 rounded-xl border border-[#3BA7F2]/25 shadow-2xs space-y-3.5">
+          <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
             <label className="block text-sm font-bold text-[#0B3D91]">
               3. Kaedah &amp; Maklumat Pelanggan (Pilihan):
             </label>
@@ -237,7 +237,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="cth. Pn. Aisyah"
-                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                 />
               </div>
 
@@ -251,7 +251,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="cth. 012-3456789"
-                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                 />
               </div>
             </div>
@@ -267,7 +267,7 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="cth. Taman Desa Cempaka, Nilai"
-                  className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
                 />
               </div>
             )}
@@ -282,14 +282,14 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="cth. Nak booking slot hari Sabtu pagi"
-                className="w-full px-3.5 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
               />
             </div>
           </div>
         </div>
 
         {/* Footer CTA */}
-        <div className="p-4 bg-white border-t border-[#3BA7F2]/20 space-y-2.5 shrink-0">
+        <div className="px-4 py-3.5 bg-white border-t border-[#3BA7F2]/20 space-y-2.5 shrink-0">
           {!canSubmit && (
             <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B3D91] bg-[#E8F6FF]/60 border border-[#3BA7F2]/30 rounded-xl px-3.5 py-2.5">
               <AlertCircle className="w-4 h-4 text-[#0B3D91] shrink-0" />

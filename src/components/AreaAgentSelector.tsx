@@ -90,7 +90,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
 
   const areaPickerModal = isAreaModalOpen ? (
     <div
-      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/65 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${idPrefix}-modal-title`}
@@ -100,19 +100,19 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
         onClick={() => setIsAreaModalOpen(false)}
       />
 
-      <div className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#3BA7F2]/25 flex flex-col max-h-[85vh] sm:max-h-[82vh] overflow-hidden">
+      <div className="relative z-10 w-full sm:max-w-lg my-4 bg-white rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 flex flex-col max-h-[calc(100dvh-2rem)] overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-[#3BA7F2]/20 bg-white shrink-0 space-y-3">
+        <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white shrink-0 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3
                 id={`${idPrefix}-modal-title`}
-                className="text-base font-extrabold text-[#0B3D91] flex items-center gap-2"
+                className="text-base font-extrabold text-white flex items-center gap-2"
               >
-                <MapPin className="w-4 h-4 text-[#3BA7F2] shrink-0" />
+                <MapPin className="w-4 h-4 text-[#7FE7D6] shrink-0" />
                 <span>Pilih Kawasan Penghantaran</span>
               </h3>
-              <p className="text-[13px] text-slate-500 mt-0.5">
+              <p className="text-[13px] text-[#E8F6FF]/90 mt-0.5">
                 Pilih kawasan anda untuk melihat senarai team.
               </p>
             </div>
@@ -120,7 +120,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
               type="button"
               onClick={() => setIsAreaModalOpen(false)}
               aria-label="Tutup senarai kawasan"
-              className="p-2 rounded-xl text-slate-400 hover:text-[#0B3D91] hover:bg-[#E8F6FF] transition-colors shrink-0 cursor-pointer active:scale-[0.98]"
+              className="p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer active:scale-[0.98]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -134,7 +134,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Cari kawasan, negeri atau agen (cth: Alam Damai, Selangor, Nazihah)..."
-              className="w-full pl-10 pr-9 py-2.5 bg-[#E8F6FF]/40 border border-[#3BA7F2]/30 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 focus:bg-white transition-all"
+              className="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 transition-all"
             />
             {searchTerm && (
               <button
@@ -150,7 +150,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
         </div>
 
         {/* Scrollable Area List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-4 pt-3 pb-10 space-y-2 bg-[#E8F6FF]/45">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3.5 space-y-2 bg-[#E8F6FF]/45">
           {filteredAreas.length === 0 ? (
             <div className="text-center py-10 px-4 text-sm text-slate-500">
               Tiada kawasan atau agen sepadan dengan &quot;{searchTerm}&quot;.

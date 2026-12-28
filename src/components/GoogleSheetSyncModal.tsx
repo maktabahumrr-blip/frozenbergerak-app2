@@ -95,52 +95,53 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
   const endpoints = detectedId ? getSheetCsvEndpoints(detectedId) : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div className="relative z-10 bg-white w-full max-w-lg my-4 rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)]">
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-5 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/10 rounded-xl">
-              <FileSpreadsheet className="w-6 h-6 text-white" />
+        <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] px-4 py-3.5 text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-white/15 border border-[#7FE7D6]/40 rounded-xl flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5 text-[#7FE7D6]" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold">Penyegerakan Google Sheet</h2>
-              <p className="text-xs text-emerald-100">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-extrabold leading-tight">Penyegerakan Google Sheet</h2>
+              <p className="text-xs text-[#E8F6FF]/90 mt-0.5">
                 Pautan terus ke data Google Sheets (Eksport CSV Langsung)
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-xl transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 text-slate-700 text-sm">
+        <div className="px-4 py-3.5 space-y-3 overflow-y-auto overscroll-contain flex-1 min-h-0 bg-[#E8F6FF]/40 text-slate-700 text-sm">
           
           {/* Status banner */}
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <div>
-                <div className="font-semibold text-emerald-900 text-xs">Status Katalog Semasa</div>
-                <div className="text-xs text-emerald-700">
+          <div className="px-4 py-3.5 bg-[#E8F6FF]/80 border border-[#3BA7F2]/30 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-2.5 h-2.5 rounded-full bg-[#7FE7D6] animate-pulse shrink-0" />
+              <div className="min-w-0">
+                <div className="font-bold text-[#0B3D91] text-xs">Status Katalog Semasa</div>
+                <div className="text-xs text-slate-600 tabular-nums">
                   {totalProducts} produk aktif ({currentSource})
                 </div>
               </div>
             </div>
-            <span className="text-[10px] font-bold uppercase bg-emerald-200/80 text-emerald-800 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold uppercase bg-white text-[#0B3D91] border border-[#3BA7F2]/30 px-2.5 py-0.5 rounded-full shrink-0">
               Live Ready
             </span>
           </div>
 
           {/* Form input */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide">
+          <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 space-y-2">
+            <label className="block text-xs font-bold text-[#0B3D91] uppercase tracking-wide">
               Pautan Google Sheet / ID Spreadsheet
             </label>
             <input
@@ -148,10 +149,10 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
               value={sheetUrl}
               onChange={(e) => setSheetUrl(e.target.value)}
               placeholder="cth: https://docs.google.com/spreadsheets/d/1BxiMVs0XR.../edit atau pautan CSV"
-              className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white font-mono text-slate-800"
+              className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 font-mono text-slate-800"
             />
             <p className="text-[11px] text-slate-500 flex items-center gap-1">
-              <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0" />
               Pastikan akses perkongsian Google Sheet ialah <strong>"Anyone with the link can view"</strong>.
             </p>
           </div>
@@ -230,12 +231,12 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
         </div>
 
         {/* Footer actions */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <div className="px-4 py-3.5 bg-white border-t border-[#3BA7F2]/20 flex items-center justify-between gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleResetToDefault}
             disabled={isSyncing}
-            className="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+            className="px-3.5 py-2.5 text-xs font-bold text-[#0B3D91] bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 border border-[#3BA7F2]/25 rounded-xl transition-all cursor-pointer active:scale-[0.98]"
           >
             Guna Katalog Asal
           </button>
@@ -245,7 +246,7 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSyncing}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+              className="px-3.5 py-2.5 text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all cursor-pointer active:scale-[0.98]"
             >
               Tutup
             </button>
@@ -253,7 +254,7 @@ export const GoogleSheetSyncModal: React.FC<GoogleSheetSyncModalProps> = ({
               type="button"
               onClick={handleSaveAndSync}
               disabled={isSyncing}
-              className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-98 rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 text-xs font-bold text-white bg-[#0B3D91] hover:bg-[#093278] active:scale-[0.98] rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
               <span>{isSyncing ? "Menyegerakkan..." : "Simpan & Segarkan"}</span>
