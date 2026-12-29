@@ -90,7 +90,7 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
 
   const areaPickerModal = isAreaModalOpen ? (
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto"
+      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${idPrefix}-modal-title`}
@@ -100,7 +100,12 @@ export const AreaAgentSelector: React.FC<AreaAgentSelectorProps> = ({
         onClick={() => setIsAreaModalOpen(false)}
       />
 
-      <div className="relative z-10 w-full sm:max-w-lg my-4 bg-white rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 flex flex-col max-h-[calc(100dvh-2rem)] overflow-hidden">
+      <div className="relative z-10 w-full sm:max-w-lg sm:my-4 bg-white rounded-t-3xl sm:rounded-2xl shadow-[0_-8px_36px_rgba(11,61,145,0.2)] sm:shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 flex flex-col max-h-[calc(100dvh-2rem)] overflow-hidden animate-sheetUp">
+        {/* Mobile grab handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2]">
+          <span className="w-10 h-1 rounded-full bg-white/40" />
+        </div>
+
         {/* Header */}
         <div className="px-4 py-3.5 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white shrink-0 space-y-3">
           <div className="flex items-start justify-between gap-3">

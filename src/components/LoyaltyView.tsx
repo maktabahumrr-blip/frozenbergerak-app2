@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { StoreConfig } from "../types";
 import { DigitalStampCard } from "./DigitalStampCard";
+import { OceanSelectSheet } from "./OceanSelectSheet";
 import { COVERAGE_AREA_FULL_NAMES, TEAM_WHATSAPP_CONTACTS } from "../data/deliveryAgents";
 import {
   STAMP_TEAM_MEMBERS,
@@ -1830,30 +1831,28 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="relative flex-1 sm:flex-none">
-                      <label htmlFor="team-member-select" className="sr-only">
-                        Tukar nama ahli team
-                      </label>
-                      <select
+                    <div className="flex-1 sm:flex-none min-w-[128px]">
+                      <OceanSelectSheet
                         id="team-member-select"
+                        ariaLabel="Tukar nama ahli team"
+                        title="Tukar Ahli Bertugas"
+                        subtitle="Pilih nama ahli team untuk transaksi setem ini."
                         value={selectedTeam}
-                        onChange={(e) => {
-                          const member = e.target.value as StampTeamMember;
+                        options={STAMP_TEAM_MEMBERS.map((member) => ({
+                          value: member,
+                          label: member,
+                        }))}
+                        onChange={(val) => {
+                          const member = val as StampTeamMember;
                           setSelectedTeam(member);
                           setTeamNotice({
                             type: "success",
                             text: `Ahli bertugas ditukar kepada ${member}. Semoga murah rezeki!`,
                           });
                         }}
-                        className="w-full sm:w-auto min-h-[40px] pl-3 pr-8 py-1.5 rounded-xl border border-[#3BA7F2]/30 bg-[#E8F6FF]/60 hover:bg-[#E8F6FF] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-xs font-extrabold text-[#0B3D91] outline-none appearance-none cursor-pointer transition-all"
-                      >
-                        {STAMP_TEAM_MEMBERS.map((member) => (
-                          <option key={member} value={member}>
-                            {member}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-3.5 h-3.5 text-[#0B3D91] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                        triggerIcon={<Users className="w-3.5 h-3.5" />}
+                        triggerClassName="w-full sm:w-auto min-h-[40px] px-3 py-1.5 rounded-xl border border-[#3BA7F2]/30 bg-[#E8F6FF]/60 hover:bg-[#E8F6FF] focus:bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-xs font-extrabold text-[#0B3D91] flex items-center justify-between gap-2 outline-none cursor-pointer transition-all active:scale-[0.98]"
+                      />
                     </div>
 
                     {!isUsingUnifiedSession && (
@@ -2028,7 +2027,7 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                     <button
                       type="submit"
                       disabled={teamSearchLoading}
-                      className="min-h-[48px] px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                      className="min-h-[48px] px-6 py-3 bg-[#0B3D91] hover:bg-[#093278] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 whitespace-nowrap shadow-xs"
                     >
                       {teamSearchLoading ? (
                         <>
@@ -2259,20 +2258,28 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         >
                           Kawasan / Route
                         </label>
-                        <select
+                        <OceanSelectSheet
                           id="team-form-kawasan"
+                          title="Pilih Kawasan / Route"
+                          subtitle="Cari & pilih kawasan penghantaran pelanggan."
+                          placeholder="Pilih kawasan penghantaran"
+                          allowEmptyLabel="Tiada kawasan dipilih"
+                          searchable={true}
+                          searchPlaceholder="Cari kawasan atau negeri..."
                           value={formAreaSelect}
-                          onChange={(e) => setFormAreaSelect(e.target.value)}
-                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/25 text-sm font-semibold text-slate-900 outline-none transition-all"
-                        >
-                          <option value="">-- Pilih kawasan penghantaran --</option>
-                          {COVERAGE_AREA_FULL_NAMES.map((areaName) => (
-                            <option key={areaName} value={areaName}>
-                              {areaName}
-                            </option>
-                          ))}
-                          <option value={CUSTOM_AREA_VALUE}>Lain-lain (Taip kawasan sendiri)</option>
-                        </select>
+                          options={[
+                            ...COVERAGE_AREA_FULL_NAMES.map((areaName) => ({
+                              value: areaName,
+                              label: areaName,
+                            })),
+                            {
+                              value: CUSTOM_AREA_VALUE,
+                              label: "Lain-lain (Taip kawasan sendiri)",
+                            },
+                          ]}
+                          onChange={(val) => setFormAreaSelect(val)}
+                          triggerIcon={<MapPin className="w-4 h-4" />}
+                        />
 
                         {formAreaSelect === CUSTOM_AREA_VALUE && (
                           <input
@@ -2515,14 +2522,14 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-1 p-1 bg-[#E8F6FF] border border-[#3BA7F2]/25 rounded-xl">
                         <button
                           type="button"
                           onClick={() => setLarasJenis("tambah")}
-                          className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
                             larasJenis === "tambah"
-                              ? "bg-blue-600 text-white border-blue-600"
-                              : "bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300"
+                              ? "bg-[#0B3D91] text-white shadow-xs"
+                              : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                           }`}
                         >
                           + Tambah Setem
@@ -2530,10 +2537,10 @@ export const LoyaltyView: React.FC<LoyaltyViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setLarasJenis("tolak")}
-                          className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-[0.98] ${
                             larasJenis === "tolak"
-                              ? "bg-blue-900 text-white border-blue-900"
-                              : "bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300"
+                              ? "bg-[#0B3D91] text-white shadow-xs"
+                              : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                           }`}
                         >
                           - Tolak Setem

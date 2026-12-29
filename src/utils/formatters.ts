@@ -56,7 +56,7 @@ function buildStandardOrderWhatsAppUrl(params: StandardizedOrderMessageParams): 
 
   const feeNote = params.deliveryFeeNote || "*(+ caj COD ikut kawasan)*";
   const dateText = formatReadableDate(params.plannedDate);
-  const deliveryShort = params.deliveryType === "ambil_sendiri" ? "Pickup <11 pagi" : "Delivery";
+  const deliveryShort = params.deliveryType === "ambil_sendiri" ? "Ambil Sendiri < 11 PG" : "Penghantaran";
 
   const trimmedName = params.customerName?.trim() || "";
   const trimmedPhone = params.customerPhone?.trim() || "";

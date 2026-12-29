@@ -7,6 +7,7 @@ import { getLocalTodayIso } from "../utils/scheduleDateHelper";
 import { ImageLightbox } from "./ImageLightbox";
 import { FormattedDescription } from "./FormattedDescription";
 import { AreaAgentSelector } from "./AreaAgentSelector";
+import { OceanDatePicker } from "./OceanDatePicker";
 
 interface ProductModalProps {
   product: Product | null;
@@ -419,13 +420,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <CalendarDays className="w-4 h-4 text-[#3BA7F2]" />
                 <span>Tarikh Rancangan Penghantaran:</span>
               </label>
-              <input
+              <OceanDatePicker
                 id={`modal-date-${product?.id || "item"}`}
-                type="date"
-                min={todayIso}
                 value={plannedDate}
-                onChange={(e) => setPlannedDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none"
+                minDate={todayIso}
+                onChange={(iso) => setPlannedDate(iso)}
+                title="Pilih Tarikh Penghantaran"
+                subtitle="Ketik tarikh rancangan pesanan anda."
               />
             </div>
 
@@ -454,20 +455,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                   }`}
                 >
-                  <Truck className="w-3.5 h-3.5" />
-                  <span>Delivery</span>
+                  <Truck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Penghantaran</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDeliveryType("ambil_sendiri")}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                  className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                     deliveryType === "ambil_sendiri"
                       ? "bg-[#0B3D91] text-white shadow-xs"
                       : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                   }`}
                 >
-                  <Store className="w-3.5 h-3.5" />
-                  <span>Pickup &lt; 11 PG</span>
+                  <Store className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ambil Sendiri &lt; 11 PG</span>
                 </button>
               </div>
 

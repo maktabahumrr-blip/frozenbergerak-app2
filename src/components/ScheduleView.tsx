@@ -855,13 +855,17 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       {/* Compact WhatsApp Team Member Picker Modal */}
       {whatsappPicker && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/40 backdrop-blur-xs overflow-y-auto animate-fadeIn"
           onClick={() => setWhatsappPicker(null)}
         >
           <div
-            className="bg-white w-full sm:max-w-sm my-4 max-h-[calc(100dvh-2rem)] rounded-2xl shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col"
+            className="bg-white w-full sm:max-w-sm sm:my-4 max-h-[calc(100dvh-2rem)] rounded-t-3xl sm:rounded-2xl shadow-[0_-8px_36px_rgba(11,61,145,0.2)] sm:shadow-[0_16px_48px_rgba(11,61,145,0.18)] border border-[#3BA7F2]/25 overflow-hidden flex flex-col animate-sheetUp"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Mobile grab handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2]">
+              <span className="w-10 h-1 rounded-full bg-white/40" />
+            </div>
             <div className="bg-gradient-to-r from-[#0B3D91] to-[#3BA7F2] text-white px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="font-extrabold text-base tracking-tight">

@@ -27,6 +27,7 @@ import { formatCurrency, generateCartWhatsAppUrl, isProductPriceHidden } from ".
 import { formatImageUrl, handleOptimizedImageError } from "../utils/googleDrive";
 import { formatIsoDateMalay, getLocalTodayIso } from "../utils/scheduleDateHelper";
 import { AreaAgentSelector } from "./AreaAgentSelector";
+import { OceanDatePicker } from "./OceanDatePicker";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -74,6 +75,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   });
 
   if (!isOpen) return null;
+
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowIso = getLocalTodayIso(tomorrowDate);
+  const isTodaySelected = plannedDate === todayIso;
+  const isTomorrowSelected = plannedDate === tomorrowIso;
 
   const safeItems = Array.isArray(items) ? items : [];
   const fixedPriceItems = safeItems.filter((item) => !isProductPriceHidden(item?.product));
@@ -368,7 +375,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           <button
                             type="button"
                             onClick={() => setCustomer({ ...customer, deliveryType: "penghantaran" })}
-                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                            className={`py-2.5 px-2.5 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                               customer.deliveryType === "penghantaran"
                                 ? "bg-[#0B3D91] text-white shadow-sm"
                                 : "bg-transparent text-[#0B3D91] hover:bg-white/70"
@@ -380,14 +387,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           <button
                             type="button"
                             onClick={() => setCustomer({ ...customer, deliveryType: "ambil_sendiri" })}
-                            className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                            className={`py-2.5 px-2.5 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                               customer.deliveryType === "ambil_sendiri"
                                 ? "bg-[#0B3D91] text-white shadow-sm"
                                 : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                             }`}
                           >
                             <Store className="w-4 h-4 shrink-0" />
-                            <span>Pickup &lt; 11 PG</span>
+                            <span>Ambil Sendiri &lt; 11 PG</span>
                           </button>
                         </div>
                       </div>
@@ -475,30 +482,38 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               setPlannedDate(todayIso);
                               setCustomer((prev) => ({ ...prev, plannedDate: todayIso }));
                             }}
-                            className="px-3.5 py-1.5 text-[13px] font-bold bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] rounded-xl border border-[#3BA7F2]/30 transition-all cursor-pointer active:scale-[0.98]"
+                            className={`px-3.5 py-1.5 text-[13px] font-bold rounded-xl border transition-all cursor-pointer active:scale-[0.98] ${
+                              isTodaySelected
+                                ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-2xs"
+                                : "bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border-[#3BA7F2]/30"
+                            }`}
                           >
                             Hari Ini
                           </button>
                           <button
                             type="button"
                             onClick={handleSetTomorrow}
-                            className="px-3.5 py-1.5 text-[13px] font-bold bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] rounded-xl border border-[#3BA7F2]/30 transition-all cursor-pointer active:scale-[0.98]"
+                            className={`px-3.5 py-1.5 text-[13px] font-bold rounded-xl border transition-all cursor-pointer active:scale-[0.98] ${
+                              isTomorrowSelected
+                                ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-2xs"
+                                : "bg-[#E8F6FF] hover:bg-[#3BA7F2]/20 text-[#0B3D91] border-[#3BA7F2]/30"
+                            }`}
                           >
                             Esok
                           </button>
                         </div>
                       </div>
 
-                      <input
+                      <OceanDatePicker
                         id="cart-planned-date"
-                        type="date"
-                        min={todayIso}
                         value={plannedDate}
-                        onChange={(e) => {
-                          setPlannedDate(e.target.value);
-                          setCustomer((prev) => ({ ...prev, plannedDate: e.target.value }));
+                        minDate={todayIso}
+                        onChange={(iso) => {
+                          setPlannedDate(iso);
+                          setCustomer((prev) => ({ ...prev, plannedDate: iso }));
                         }}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-base font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
+                        title="Pilih Tarikh Rancangan"
+                        subtitle="Ketik tarikh penghantaran atau ambil sendiri."
                       />
 
                       {plannedDate && (

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AgentContact, DeliveryArea } from "../types";
 import { AreaAgentSelector } from "./AreaAgentSelector";
+import { OceanDatePicker } from "./OceanDatePicker";
 import { generateSlotBookingWhatsAppUrl } from "../utils/formatters";
 import { formatIsoDateMalay, getLocalTodayIso } from "../utils/scheduleDateHelper";
 
@@ -162,13 +163,13 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
               </div>
             </div>
 
-            <input
+            <OceanDatePicker
               id="slot-planned-date"
-              type="date"
-              min={todayIso}
               value={plannedDate}
-              onChange={(e) => setPlannedDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm sm:text-base font-bold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none transition-all"
+              minDate={todayIso}
+              onChange={(iso) => setPlannedDate(iso)}
+              title="Pilih Tarikh Rancangan"
+              subtitle="Ketik tarikh penghantaran atau ambil sendiri."
             />
             {plannedDate && (
               <div className="text-[13px] font-semibold text-[#0B3D91] bg-[#E8F6FF]/75 px-3.5 py-2 rounded-xl border border-[#3BA7F2]/25 flex items-center gap-2">
@@ -212,19 +213,19 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                 }`}
               >
                 <Truck className="w-4 h-4 shrink-0" />
-                <span>Delivery ke Rumah</span>
+                <span>Penghantaran</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDeliveryType("ambil_sendiri")}
-                className={`py-2.5 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                className={`py-2.5 px-2.5 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                   deliveryType === "ambil_sendiri"
                     ? "bg-[#0B3D91] text-white shadow-sm"
                     : "bg-transparent text-[#0B3D91] hover:bg-white/70"
                 }`}
               >
                 <Store className="w-4 h-4 shrink-0" />
-                <span>Pickup &lt; 11 PG</span>
+                <span>Ambil Sendiri &lt; 11 PG</span>
               </button>
             </div>
 

@@ -32,6 +32,7 @@ import {
   Search
 } from "lucide-react";
 import { ScheduleItem, AuthUser } from "../types";
+import { OceanDatePicker } from "./OceanDatePicker";
 import {
   auth,
   signInWithEmailAndPassword,
@@ -2647,9 +2648,14 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             setRawDateIso(todayStr);
                             setDate(formatDateMalay(todayStr));
                           }}
-                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 hover:border-[#3BA7F2] rounded-xl text-[#0B3D91] transition-all cursor-pointer active:scale-[0.98]"
+                          className={`px-3.5 py-2 text-xs sm:text-sm font-bold border rounded-xl inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.97] ${
+                            rawDateIso === todayIso
+                              ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-xs ring-2 ring-[#7FE7D6]/50"
+                              : "bg-white hover:bg-[#E8F6FF] border-[#3BA7F2]/30 hover:border-[#3BA7F2] text-[#0B3D91]"
+                          }`}
                         >
-                          📅 Hari Ini
+                          <Calendar className={`w-3.5 h-3.5 shrink-0 ${rawDateIso === todayIso ? "text-[#7FE7D6]" : "text-[#3BA7F2]"}`} />
+                          <span>Hari Ini</span>
                         </button>
                         <button
                           type="button"
@@ -2660,27 +2666,46 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             setRawDateIso(tomorrowStr);
                             setDate(formatDateMalay(tomorrowStr));
                           }}
-                          className="px-3.5 py-2 text-sm font-bold bg-white hover:bg-[#E8F6FF] border border-[#3BA7F2]/30 hover:border-[#3BA7F2] rounded-xl text-[#0B3D91] transition-all cursor-pointer active:scale-[0.98]"
+                          className={`px-3.5 py-2 text-xs sm:text-sm font-bold border rounded-xl inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.97] ${
+                            (() => {
+                              const t = new Date();
+                              t.setDate(t.getDate() + 1);
+                              return rawDateIso === getLocalTodayIso(t);
+                            })()
+                              ? "bg-[#0B3D91] text-white border-[#0B3D91] shadow-xs ring-2 ring-[#7FE7D6]/50"
+                              : "bg-white hover:bg-[#E8F6FF] border-[#3BA7F2]/30 hover:border-[#3BA7F2] text-[#0B3D91]"
+                          }`}
                         >
-                          📅 Esok
+                          <Calendar
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              (() => {
+                                const t = new Date();
+                                t.setDate(t.getDate() + 1);
+                                return rawDateIso === getLocalTodayIso(t);
+                              })()
+                                ? "text-[#7FE7D6]"
+                                : "text-[#3BA7F2]"
+                            }`}
+                          />
+                          <span>Esok</span>
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <input
-                          type="date"
-                          min={todayIso}
+                        <OceanDatePicker
                           value={rawDateIso}
-                          onChange={(e) => {
-                            setRawDateIso(e.target.value);
-                            if (e.target.value) {
-                              setDate(formatDateMalay(e.target.value));
+                          minDate={todayIso}
+                          onChange={(iso) => {
+                            setRawDateIso(iso);
+                            if (iso) {
+                              setDate(formatDateMalay(iso));
                             }
                           }}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[15px] font-semibold text-[#0B3D91] focus:border-[#3BA7F2] focus:ring-2 focus:ring-[#3BA7F2]/20 outline-none cursor-pointer transition-all"
-                          title="Pilih tarikh dari kalendar"
+                          title="Pilih Tarikh Pergerakan"
+                          subtitle="Ketik tarikh untuk jadual pasukan."
+                          placeholder="Pilih dari kalendar..."
                         />
                       </div>
                       <div className="relative">
@@ -2713,7 +2738,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         }`}
                       >
                         <Clock className="w-4 h-4 text-[#3BA7F2] shrink-0" />
-                        <span>Akan Datang ⏳</span>
+                        <span>Akan Datang</span>
                       </button>
 
                       <button
@@ -2725,8 +2750,11 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                             : "bg-white border-[#3BA7F2]/25 text-slate-700 hover:border-[#3BA7F2] hover:bg-[#E8F6FF]/40"
                         }`}
                       >
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#3BA7F2] animate-ping shrink-0" />
-                        <span>Sedang Bergerak 🚗</span>
+                        <span className="relative flex h-2.5 w-2.5 shrink-0">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3BA7F2] opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#3BA7F2]" />
+                        </span>
+                        <span>Sedang Bergerak</span>
                       </button>
 
                       <button
@@ -2739,7 +2767,7 @@ export const TeamScheduleModal: React.FC<TeamScheduleModalProps> = ({
                         }`}
                       >
                         <CheckCircle2 className="w-4 h-4 text-[#0B3D91] shrink-0" />
-                        <span>Selesai ✅</span>
+                        <span>Selesai</span>
                       </button>
                     </div>
                   </div>

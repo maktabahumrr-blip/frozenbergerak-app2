@@ -137,6 +137,21 @@
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheetUp {
+  animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Hide "Powered by Netlify" badge & Netlify overlay drawer so it does not cover the PWA navigation menu */
 iframe[src*="netlify"],
 iframe[title*="Netlify"],
