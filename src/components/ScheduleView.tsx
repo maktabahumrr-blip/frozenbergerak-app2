@@ -479,9 +479,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </button>
         </div>
 
-        <div className="px-3.5 py-2.5 rounded-xl bg-[#E8F6FF]/80 border border-[#3BA7F2]/25 flex items-center gap-2 text-xs text-[#0B3D91] font-medium leading-snug">
-          <Clock className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0" />
-          <span>Operasi 8 PG–9 MLM • Delivery 11 PG+ (hantar awal: tempah sehari awal)</span>
+        <div className="px-3.5 py-2.5 rounded-xl bg-[#E8F6FF]/80 border border-[#3BA7F2]/25 flex items-start gap-2 text-xs text-[#0B3D91] font-medium leading-snug">
+          <Clock className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0 mt-0.5" />
+          <span>Operasi 8 PG–9 MLM • Penghantaran bermula 11 PG ke atas (hantar awal: tempah sehari awal)</span>
         </div>
 
         {/* Schedule list */}
