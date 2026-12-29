@@ -1701,7 +1701,7 @@ const storeConfig = {
   tagline: "Makanan Beku Berkualiti Tinggi Terus Ke Rumah Anda",
   whatsappNumber: process.env.WHATSAPP_NUMBER || "60123456789",
   location: "Negeri Sembilan • Selangor • Kuala Lumpur",
-  operatingHours: "Isnin - Ahad: 8:00 Pagi - 9:00 Malam",
+  operatingHours: "8:00 PG – 9:00 MLM (Penghantaran bermula 11:00 PG; permintaan hantar awal perlu ditempah sehari sebelumnya)",
   deliveryNotice: "Penghantaran sejuk beku terus ke rumah menggunakan kereta dengan kotak penebat suhu terkawal.",
   get heroBannerUrl(): string {
     return getHeroBannerUrl();

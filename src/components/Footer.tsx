@@ -55,7 +55,7 @@ export const Footer: React.FC<FooterProps> = () => {
     >
       <div className="max-w-7xl mx-auto px-4 text-center space-y-2">
         <p className="text-[11px] font-semibold text-[#0C4A6E]">
-          100% Halal • Simpan -18°C • 8 PG–10 MLM
+          100% Halal • Simpan -18°C • 8 PG–9 MLM
         </p>
         <div className="flex items-center justify-center gap-2.5">
           {SOCIAL_LINKS.map((item) => (

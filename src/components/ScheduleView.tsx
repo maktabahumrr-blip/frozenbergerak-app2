@@ -479,6 +479,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </button>
         </div>
 
+        <div className="px-3.5 py-2.5 rounded-xl bg-[#E8F6FF]/80 border border-[#3BA7F2]/25 flex items-center gap-2 text-xs text-[#0B3D91] font-medium leading-snug">
+          <Clock className="w-3.5 h-3.5 text-[#3BA7F2] shrink-0" />
+          <span>Operasi 8 PG–9 MLM • Delivery 11 PG+ (hantar awal: tempah sehari awal)</span>
+        </div>
+
         {/* Schedule list */}
         {isScheduleLoading && displayedSchedules.length === 0 ? (
           <div className="p-10 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-3">
@@ -766,7 +771,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               Tiada Jadual Pergerakan Aktif Buat Masa Ini
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-              Belum ada rekod pergerakan pasukan dikemaskini buat masa ini. Pasukan beroperasi setiap hari ({storeConfig?.operatingHours || "8:00 PG - 10:00 MLM"}). Sila tekan butang di bawah untuk semak semula atau tempah slot kawasan anda.
+              Belum ada rekod pergerakan pasukan dikemaskini buat masa ini. Pasukan beroperasi setiap hari. Sila tekan butang di bawah untuk semak semula atau tempah slot kawasan anda.
             </p>
             <button
               type="button"

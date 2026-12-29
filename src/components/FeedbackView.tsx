@@ -244,7 +244,7 @@ export const FeedbackView: React.FC<FeedbackViewProps> = ({
             <span>Setiap maklum balas diteliti secara peribadi oleh pihak pengurusan FrozenBergerak.</span>
           </div>
           <span className="text-[11px] font-bold text-[#0B3D91] bg-white border border-[#7FE7D6] px-2.5 py-1 rounded-full shrink-0">
-            Waktu Maklum Balas: 8:00 PG - 10:00 MLM
+            Waktu Maklum Balas: 8:00 PG – 9:00 MLM
           </span>
         </div>
       </div>

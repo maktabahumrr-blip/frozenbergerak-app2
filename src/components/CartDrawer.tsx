@@ -515,7 +515,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <span>Nota Operasi FrozenBergerak:</span>
                       </div>
                       <p className="text-slate-700">
-                        Penghantaran terus ke rumah (Delivery). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.
+                        8:00 PG – 9:00 MLM (Penghantaran bermula 11:00 PG; permintaan hantar awal perlu ditempah sehari sebelumnya). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.
                       </p>
                       <p className="text-[#0B3D91]/80 text-xs">
                         Operasi penghantaran bergerak mengikut pesanan pelanggan. Sila pastikan tarikh yang dipilih bersesuaian.

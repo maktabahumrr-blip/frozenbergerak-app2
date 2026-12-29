@@ -123,7 +123,9 @@ export const SlotBookingModal: React.FC<SlotBookingModalProps> = ({
                 <span className="w-1.5 h-1.5 rounded-full bg-[#7FE7D6] shrink-0" />
                 <span>Nota Operasi Penghantaran:</span>
               </strong>
-              <span>Penghantaran terus ke rumah (Delivery). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.</span>
+              <span>
+                8:00 PG – 9:00 MLM (Penghantaran bermula 11:00 PG; permintaan hantar awal perlu ditempah sehari sebelumnya). Tiada servis self-pickup bebas. Pickup khas: Sebelum jam 11:00 pagi sahaja.
+              </span>
             </div>
           </div>
 
